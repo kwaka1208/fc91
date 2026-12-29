@@ -33,7 +33,7 @@ function recomp(){const m=R.me;m.c=compile(m.su,R.T,m.co,R.wet);R.prof=sim(m.c,R
 function say(t){if(t){R.msg=[{t,e:R.t+3.2}];}}
 const inp=()=>{let s=(key.ArrowRight||key.KeyD||touch.r?1:0)-(key.ArrowLeft||key.KeyA||touch.l?1:0),a=key.ArrowUp||key.KeyW||key.KeyX||touch.a?1:0,b=key.ArrowDown||key.KeyS||key.KeyZ||key.Space||touch.b?1:0,an=0;
  if(typeof OPT!='undefined'&&OPT.autoacc&&!b)a=1;
- const gp=navigator.getGamepads&&[...navigator.getGamepads()].find(g=>g);if(gp){const x=gp.axes[0]||0;if(Math.abs(x)>.08){s=clamp((x-Math.sign(x)*.08)/.92,-1,1);an=1}if(gp.buttons[14]?.pressed)s=-1;if(gp.buttons[15]?.pressed)s=1;a=Math.max(a,gp.buttons[7]?.value||0,gp.buttons[0]?.pressed?1:0);b=Math.max(b,gp.buttons[6]?.value||0,gp.buttons[2]?.pressed?1:0);for(const[n,f]of[[5,()=>shift(1)],[4,()=>shift(-1)],[3,pitReq]]){const p=gp.buttons[n]?.pressed;if(p&&!gpP[n])f();gpP[n]=p}}
+ const gp=padGet();if(gp){const x=gp.axes[0]||0;if(Math.abs(x)>.08){s=clamp((x-Math.sign(x)*.08)/.92,-1,1);an=1}if(gp.buttons[14]?.pressed)s=-1;if(gp.buttons[15]?.pressed)s=1;a=Math.max(a,gp.buttons[7]?.value||0,gp.buttons[0]?.pressed?1:0);b=Math.max(b,gp.buttons[6]?.value||0,gp.buttons[2]?.pressed?1:0);for(const[n,f]of[[5,()=>shift(1)],[4,()=>shift(-1)],[3,pitReq]]){const p=gp.buttons[n]?.pressed;if(p&&!gpP[n])f();gpP[n]=p}}
  return{s,a,b,an}};const gpP={};
 function shift(d){const m=R&&R.me;if(!m||!R.o.manual||m.sh>0)return;const n=clamp(m.gear+d,0,m.su.ra.length-1);if(n!=m.gear){m.gear=n;m.sh=m.c.sh;if(d<0){const r=m.v/RW/6.2832*60*m.su.ra[n]*m.su.fin,o=r-m.su.rev;if(o>300){m.co.eng-=o/14000*R.dm;say('オーバーレブ！')}}}}
 function pitReq(){const m=R&&R.me;if(!m||m.out||m.fin||R.o.mode=='ta'||R.o.mode=='quali')return;if(m.pit)return;m.want=!m.want;say(m.want?'次にピットへ入ります':'ピットインを取り消しました')}
