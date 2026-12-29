@@ -7,7 +7,7 @@
 import base64, pathlib, subprocess, sys
 root = pathlib.Path(__file__).parent; src = root / 'src'
 r = lambda n: (src / n).read_text(encoding='utf-8')
-js = '\n'.join(r(n) for n in ('tracks.js', 'core.js', 'game.js', 'podium.js', 'ui.js'))
+js = '\n'.join(r(n) for n in ('tracks.js', 'core.js', 'game.js', 'tunnel.js', 'podium.js', 'ui.js'))
 html = r('index.src.html')
 if '--font' in sys.argv:
     kana = ''.join(map(chr, [*range(0x20, 0x7f), *range(0x3000, 0x3100), *range(0xff01, 0xff5f)]))
