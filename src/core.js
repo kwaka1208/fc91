@@ -107,7 +107,7 @@ function track(id){
  for(let sd=0;sd<2;sd++){let a=T.lim[sd];for(let k=0;k<4;k++){const b=a.slice();for(let i=0;i<N;i++)b[i]=Math.min(a[i],(a[(i+N-1)%N]+a[(i+1)%N]+a[i])/3);a=b}T.lim[sd]=a}
  // ピットレーン
  const r0=-Math.round(240/T.ds),r1=Math.round(190/T.ds);let mc=[90,90];for(let sd=0;sd<2;sd++)for(let i=r0;i<=r1;i++)mc[sd]=Math.min(mc[sd],T.clr[sd][(i+N)%N]);
- T.pit={sd:mc[1]>=mc[0]?1:0,a:-240,b:190,off:T.hw+7.5,clr:Math.max(...mc)};if(T.pit.clr<44)T.pit.off=T.hw+5.5;
+ T.pit={sd:mc[1]>=mc[0]?1:0,a:-240,b:190,clr:Math.max(...mc)};
  for(let i=r0;i<=r1;i++)T.lim[T.pit.sd][(i+N)%N]=T.hw+2.2;
  raceLine(T);corners(T);
  T.G=CALG[id]||1;return TC[id]=T;
