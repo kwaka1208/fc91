@@ -68,7 +68,7 @@ const CIR=[
  ['suzuka','鈴鹿','日本GP',5864,53,94.700,'G.ベルゲー',.3,21,1.1,'park'],
  ['adelaide','アデレード','オーストラリアGP',3780,81,74.041,'A.セノ',.55,20,.9,'city',0,1]
 ].map((a,i)=>({id:a[0],n:a[1],gp:a[2],len:a[3],laps:a[4],pole:a[5],by:a[6],bump:a[7],amb:a[8],abr:a[9],kind:a[10],wet91:a[12]||0,rd:i+1}));
-const CALG={phoenix: 0.95, interlagos: 0.974, imola: 0.909, monaco: 0.814, montreal: 0.821, mexico: 0.865, magnycours: 1.024, silverstone: 0.986, hockenheim: 0.88, hungaroring: 0.937, spa: 0.98, monza: 0.974, estoril: 1.068, catalunya: 1.013, suzuka: 1.026, adelaide: 0.886};
+const CALG={phoenix: 0.901, interlagos: 0.943, imola: 0.862, monaco: 0.717, montreal: 0.764, mexico: 0.833, magnycours: 0.982, silverstone: 0.943, hockenheim: 0.796, hungaroring: 0.899, spa: 0.93, monza: 0.876, estoril: 1.035, catalunya: 0.972, suzuka: 0.972, adelaide: 0.837};
 const by=(A,id)=>A.find(a=>a.id===id)||A[0];
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,G0=9.81,RW=.33;
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -85,7 +85,14 @@ function track(id){
  const N=Math.round(c.len/4);let[Q]=res(P,N);
  for(let k=0;k<7;k++)Q=Q.map((p,i)=>{const a=Q[(i+N-1)%N],b=Q[(i+1)%N],e=Q[(i+N-2)%N],f=Q[(i+2)%N];return[(e[0]+f[0]+4*(a[0]+b[0])+6*p[0])/16,(e[1]+f[1]+4*(a[1]+b[1])+6*p[1])/16]});
  let L;[Q,L]=res(Q,N);const s=c.len/L;Q=Q.map(p=>[p[0]*s,p[1]*s]);[Q,L]=res(Q,N);
- const T={id,c,N,L,ds:L/N,X:new Float32Array(N),Y:new Float32Array(N),tx:new Float32Array(N),ty:new Float32Array(N),k:new Float32Array(N),hw:c.kind=='sea'?6.2:c.kind=='city'?7:7.5};
+ // 道幅の半分。抜きやすいように実際より広い。急カーブと、隣り合う区間は、広い道が重ならないように中心線をゆるめる
+ const hw=c.kind=='sea'?9.5:c.kind=='city'?11.5:12;
+ const near=[];if(c.kind=='sea')for(let i=0;i<N;i++)for(let j=i+15;j<N;j++)if(Math.min(j-i,N-j+i)>=15&&Math.hypot(Q[i][0]-Q[j][0],Q[i][1]-Q[j][1])<hw*2+16)near.push([i,j]);
+ for(let q=0;q<400;q++){let ch=0;const M=new Float32Array(N);for(let i=0;i<N;i++){const a=Q[(i+N-1)%N],p=Q[i],b=Q[(i+1)%N],u=p[0]-a[0],v=p[1]-a[1],w=b[0]-p[0],z=b[1]-p[1],l=Math.hypot(u,v)*Math.hypot(w,z);if(Math.abs(u*z-v*w)/l/(L/N)>1/(hw+1.5)){ch=1;for(let g=-4;g<=4;g++)M[(i+g+N)%N]=1}}
+  if(c.kind=='sea'){const D=hw*2+4,F=Q.map(()=>[0,0]);for(const[i,j]of near){const u=Q[i][0]-Q[j][0],v=Q[i][1]-Q[j][1],d=Math.hypot(u,v);if(d<D){ch=1;const f=(D-d)*.06/d;F[i][0]+=u*f;F[i][1]+=v*f;F[j][0]-=u*f;F[j][1]-=v*f;for(let g=-5;g<=5;g++)M[(i+g+N)%N]=M[(j+g+N)%N]=1}}Q=Q.map((p,i)=>[p[0]+clamp(F[i][0],-.4,.4),p[1]+clamp(F[i][1],-.4,.4)])}
+  if(!ch)break;Q=Q.map((p,i)=>{if(!M[i])return p;const a=Q[(i+N-1)%N],b=Q[(i+1)%N];return[p[0]*.6+(a[0]+b[0])*.2,p[1]*.6+(a[1]+b[1])*.2]})}
+ [Q,L]=res(Q,N);{const s=c.len/L;Q=Q.map(p=>[p[0]*s,p[1]*s]);L=c.len}
+ const T={id,c,N,L,ds:L/N,X:new Float32Array(N),Y:new Float32Array(N),tx:new Float32Array(N),ty:new Float32Array(N),k:new Float32Array(N),hw};
  for(let i=0;i<N;i++){T.X[i]=Q[i][0];T.Y[i]=Q[i][1]}
  for(let i=0;i<N;i++){const a=(i+N-1)%N,b=(i+1)%N;let u=T.X[b]-T.X[a],v=T.Y[b]-T.Y[a];const m=Math.hypot(u,v);T.tx[i]=u/m;T.ty[i]=v/m}
  for(let i=0;i<N;i++){const a=(i+N-1)%N,b=(i+1)%N;T.k[i]=Math.asin(clamp(T.tx[a]*T.ty[b]-T.ty[a]*T.tx[b],-1,1))/(2*T.ds)}
@@ -106,7 +113,7 @@ function track(id){
  T.G=CALG[id]||1;return TC[id]=T;
 }
 function raceLine(T){// K1999法による走行ライン
- const N=T.N,m=T.hw-1.9,o=new Float32Array(N),px=new Float32Array(N),py=new Float32Array(N);
+ const N=T.N,m=T.hw*.58,/* 端まで使わず、両側に抜く余地を残す */o=new Float32Array(N),px=new Float32Array(N),py=new Float32Array(N);
  const up=i=>{px[i]=T.X[i]-T.ty[i]*o[i];py[i]=T.Y[i]+T.tx[i]*o[i]};for(let i=0;i<N;i++)up(i);
  const cv=(a,x,y,b)=>{const x1=px[b]-x,y1=py[b]-y,x2=px[a]-x,y2=py[a]-y,x3=px[b]-px[a],y3=py[b]-py[a];return 2*(x1*y2-x2*y1)/(Math.sqrt((x1*x1+y1*y1)*(x2*x2+y2*y2)*(x3*x3+y3*y3))||1e-6)};
  const adj=(a,i,b,t)=>{const old=o[i],nx=-T.ty[i],ny=T.tx[i],dx=px[b]-px[a],dy=py[b]-py[a],den=dy*nx-dx*ny;if(Math.abs(den)<1e-6)return;

@@ -22,7 +22,7 @@ function startRace(o){
  R={o,T,g,t:0,go:-1,wet:o.wet=='wet'?1:0,wetT:o.wet=='wet'?1:0,cars:[],me:null,msg:[],done:0,paused:false,skid:[],smoke:[],spk:[],cam:{x:0,y:0,a:0,z:5},hist:[],G:GRADE[o.grade]||GRADE.beginner,wm:o.wm||1,fast:null,lead:0,evt:0};
  if(o.wet=='var'){const n=o.laps;R.plan=[[Math.max(.6,n*(.15+g()*.3)),1],[Math.max(1.5,n*(.6+g()*.25)),g()<.5?0:1]]}
  for(const e of o.grid){const c=newCar(e,T);R.cars.push(c);if(c.me)R.me=c}
- R.cars.forEach((c,i)=>{const p=o.mode=='race'?-(10+i*8):o.mode=='free'?-30:-620;c.gp=i+1;c.dist=p;c.s=p+T.L;c.d=o.mode=='race'?(i%2?1:-1)*(o.id=='monaco'?2.6:3.2):T.o[Math.floor(c.s/T.ds)%T.N];
+ R.cars.forEach((c,i)=>{const p=o.mode=='race'?-(10+i*8):o.mode=='free'?-30:-620;c.gp=i+1;c.dist=p;c.s=p+T.L;c.d=o.mode=='race'?(i%2?1:-1)*T.hw*.38:T.o[Math.floor(c.s/T.ds)%T.N];
   if(!c.me){const wetS=R.wet>.4;const q=aiCar(c.ch,T,wetS?4:1+(g()<.4?1:0),60,wetS);c.q=q;c.ty=q.su.ty[0];c.str=g()*.12;c.form=1+(g()-.5)*.006;const rel=q.c.h.rel*(.5+.5*q.c.e.rel);if(o.mode=='race'&&o.fail&&g()<(1-rel)*.95)c.die=o.laps*(.1+g()*.85)*T.L}
   [c.x,c.y,c.h]=place(T,c.s,c.d)});
  const m=R.me;if(m){m.su=JSON.parse(JSON.stringify(o.su));if(R.wet&&!m.su.ty.includes(4)){m.su.ty=[4,4,4,4];R.rainT=1}m.co=freshCond();m.co.fuel=o.fuel!=null?o.fuel:m.su.fuel;m.co.temp=70;m.dr=0;m.st=0;m.gear=0;m.i=Math.floor(m.s/T.ds);m.rpm=6000;m.sh=0;m.spin=0;m.fuel0=m.co.fuel;recomp();if(o.mode=='ta'||o.mode=='quali')m.v=Math.min(62,R.prof[m.i])}
@@ -121,6 +121,8 @@ function stepAI(c,dt,ord,oi){
  const ws=c.s>T.L/2?c.s-T.L:c.s;if(c.want&&ws>-330&&ws<-240&&left>.5){c.pit=1;c.want=0}
  if(c.pit){const pd=pitD(T,c.s);if(pd!=null)to=pd;if(c.pit==1){tv=ws<-240?40:26;const box=-90+(c.no%14)*7;if(ws>box){c.pit=2;c.wait=6+R.g()*3;c.ty=wetNow?4:1+(R.g()<.4?1:0);c.q=aiCar(c.ch,T,c.ty,40,wetNow);c.w=0}}if(c.pit==2){tv=0;c.v=0;c.wait-=dt;if(c.wait<=0)c.pit=3}if(c.pit==3){tv=28;if(ws>T.pit.b){c.pit=0;c.pits++}}}
  else for(let z=oi-1,n=0;z>=0&&n<5;z--,n++){const o=ord[z];if(o.pit||(o.out&&Math.abs(o.d)>T.hw))continue;let g=o.dist-c.dist;const lp=Math.round(g/T.L);g-=lp*T.L;if(g<=0||g>10+c.v*.5)continue;const od=o.d-c.d;if(Math.abs(od)<4.2){const m=T.hw-1.9;const L=o.d-4.4,Rr=o.d+4.4;to=L<-m?Rr:Rr>m?L:Math.abs(L-T.o[(i+8)%N])<Math.abs(Rr-T.o[(i+8)%N])?L:Rr;to=clamp(to,-m,m);if(g<8.5&&Math.abs(od)<3.2)tv=Math.min(tv,o.v*.985);else if(g<16&&Math.abs(od)<3)tv=Math.min(tv,o.v+4)}else if(g<12)to=clamp(c.d,-T.hw+2,T.hw-2);break}
+ // 横に並んだプレイヤーには1台ぶんの幅を残す
+ const me=R.me;if(me&&!c.pit&&!me.pit){let g=me.dist-c.dist;g-=Math.round(g/T.L)*T.L;const od=c.d-me.d;if(g>-13&&g<9&&Math.abs(od)>2.6){const e=T.hw-1.9;to=od>0?Math.max(to,Math.min(e,me.d+4.6)):Math.min(to,Math.max(-e,me.d-4.6))}}
  if(c.v<tv){let a=Math.min(q.c.force(c.v)/q.c.m,q.c.trac(c.v))*(R.go<9?.93:1)-q.c.drag(c.v);c.v=Math.min(tv,c.v+a*dt)}else c.v=Math.max(tv,c.v-q.c.brk(c.v)*1.1*dt);
  const od=c.d,mx=(c.pit?14:clamp(c.v*.10,.6,6.5))*dt;c.d+=clamp((to-c.d)*(c.pit?1:Math.min(1,dt*3.2)),-mx,mx);
  c.dist+=c.v*dt*clamp(T.ds/T.ll[i],.8,1.25);c.s=(c.dist%T.L+T.L)%T.L;const p=place(T,c.s,c.d);c.x=p[0];c.y=p[1];c.h=p[2]+clamp(Math.atan2(c.d-od,Math.max(.05,c.v*dt)),-.4,.4);
