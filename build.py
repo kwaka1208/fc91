@@ -18,8 +18,27 @@ if '--font' in sys.argv:
 font = base64.b64encode((src / 'DotGothic16.woff2').read_bytes()).decode()
 html = (html.replace('/*FONT*/', "@font-face{font-family:DotGothic16;src:url(data:font/woff2;base64," + font + ") format('woff2')}")
             .replace('/*CSS*/', r('style.css')).replace('/*JS*/', js))
+icon = (root / 'favicon.svg').read_bytes()
+html = html.replace('<!--ICON-->', '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,' + base64.b64encode(icon).decode() + '">')
+URL = 'https://kwaka1208.github.io/fc91/'  # 公開先。変えたら design/og.svg のURLも直す
+DESC = 'エンジンも、ギア比も、タイヤも、組み合わせは自由。1991年の全16戦を走る、ブラウザで遊べるトップビュー・レースゲーム。'
+ogp = f'''<meta name="description" content="{DESC}">
+<link rel="canonical" href="{URL}">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ガレージGP '91">
+<meta property="og:title" content="ガレージGP '91">
+<meta property="og:description" content="{DESC}">
+<meta property="og:url" content="{URL}">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="{URL}og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="真上から見たコースを走る4台のフォーミュラカーと、ゲーム名「ガレージGP '91」">
+<meta name="twitter:card" content="summary_large_image">'''
 csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; connect-src \'none\'; form-action \'none\'; base-uri \'none\'">'
 out = root / 'index.html'
 if '--no-csp' in sys.argv: out = pathlib.Path(sys.argv[sys.argv.index('--no-csp') + 1])
-else: html = html.replace('<!--CSP-->', csp)
+else: html = html.replace('<!--CSP-->', csp).replace('<!--OGP-->', ogp)
 out.write_text(html, encoding='utf-8'); print(out, len(html) // 1024, 'KB')
