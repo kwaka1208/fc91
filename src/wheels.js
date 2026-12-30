@@ -1,8 +1,8 @@
 /* 走行中の車のタイヤ。前輪は曲がる向きに切れ、接地面の模様が回って見える */
 function wheelStep(o,dt){if(!(dt>0))return;const v=o.rev?-3.5:o.v||0,h=o.h,q=o.hp==null?h:o.hp;o.hp=h;const yaw=Math.atan2(Math.sin(h-q),Math.cos(h-q))/dt;
- // 実際の切れ角は数度なので、見てわかるように約5倍にしている
- let s=Math.abs(v)>3?clamp(yaw/Math.max(Math.abs(v),6)*4.7*5,-.42,.42):0;if(o.pit==2)s=0;if(o.me&&!o.pit&&!o.out)s+=(R.go<0?inp().s:o.st||0)*.2-(o.dr||0)*.7;
- o.sa=(o.sa||0)+(clamp(s,-.56,.56)-(o.sa||0))*Math.min(1,dt*11);
+ // 実際の切れ角は数度なので、見てわかるように約2.5倍にしている
+ let s=Math.abs(v)>3?clamp(yaw/Math.max(Math.abs(v),6)*4.7*2.5,-.24,.24):0;if(o.pit==2)s=0;if(o.me&&!o.pit&&!o.out)s+=(R.go<0?inp().s:o.st||0)*.1-(o.dr||0)*.5;
+ o.sa=(o.sa||0)+(clamp(s,-.32,.32)-(o.sa||0))*Math.min(1,dt*11);
  // コマ送りで逆回転に見えない速さに抑える
  const w=u=>19*u/(Math.abs(u)+12),f=o.lkw||o.spin?0:w(v),r=o.spin?0:w(v*(1+(o.spw||0)*2)+(o.spw?6:0));o.rf=((o.rf||0)+f*dt)%6.2832;o.rr=((o.rr||0)+r*dt)%6.2832}
 function tyre(g,x,y,w,hh,a,ph,mk){g.save();g.translate(x,y);if(a)g.rotate(a);g.fillStyle='#141518';g.beginPath();g.roundRect(-w/2,-hh/2,w,hh,.08);g.fill();g.fillStyle='#34363c';g.fillRect(-w*.3,-hh*.42,w*.6,hh*.84);

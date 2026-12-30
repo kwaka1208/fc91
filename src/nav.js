@@ -5,7 +5,7 @@ const navBox=()=>$('ov')||($('hud').hidden?ui().firstElementChild:null);
 const navScr=()=>{const o=$('ov');return o?'ov:'+(o.querySelector('h2')?.textContent||''):(ui().firstElementChild?.id||'')+':'+(ui().querySelector('h1')?.textContent||'')};
 const navEls=b=>[...b.querySelectorAll('button,select,input,textarea')].filter(e=>!e.disabled&&e.offsetParent!==null&&!(e.tagName=='BUTTON'&&e.closest('.sl')));
 const navKey=e=>e.id||e.getAttribute('aria-label')||e.textContent.replace(/[✓\s]|\d+%?/g,'');
-const NAVBACK=['戻る','やめる','これで決定','走行に戻る'];
+const NAVBACK=['戻る','やめる','これで決定','走行に戻る','ホームへ'];
 function navDef(b){const q=s=>b.querySelector(s),B=[...b.querySelectorAll('button')],no=B.find(e=>e.textContent=='やめる');if($('ov')&&no)return no;if(b.id=='teams')return q('[aria-pressed=true]');return q('button.go')||B.find(e=>!NAVBACK.includes(e.textContent))||B[0]||navEls(b)[0]}
 function navFocus(e){if(!e)return;e.focus({preventScroll:true});e.scrollIntoView({block:'nearest',inline:'nearest'});const s=e.closest('.scr')||$('ov');if(s&&s.scrollBy){const r=e.getBoundingClientRect(),h=innerHeight;if(r.bottom>h-70)s.scrollBy(0,r.bottom-h+70);else if(r.top<24)s.scrollBy(0,r.top-24)}}
 function navKeep(){// 画面が作り直されても、同じ場所に戻す
@@ -19,7 +19,8 @@ function navSide(s,n){const a=document.activeElement;if(NAV.edit){const e=NAV.ed
  if(a&&a.type=='range'){const st=+a.step||1,span=(a.max-a.min)/st,k=n>14&&span>60?5:1;const o=a.value;a.value=+a.value+s*st*k;if(a.value!=o)a.dispatchEvent(new Event('input',{bubbles:true}));return}navMove(s>0?'right':'left')}
 function navVert(s){if(NAV.edit&&NAV.edit.e.tagName=='SELECT')return navSide(s,0);if(NAV.edit)navEnd(1);navMove(s>0?'down':'up')}
 function navOk(){if(performance.now()<NAV.lock)return;const had=NAV.fresh,a=navKeep();if(!a||had)return;if(NAV.edit)return navEnd(1);if(a.tagName=='SELECT'||a.type=='color'){NAV.edit={e:a,v:a.value};a.classList.add('edit');return}if(a.type=='text'){if(NAV.pad)softKey(a);return}if(a.tagName=='BUTTON'){if(a.closest('.crs')){a.click();delete NAV.mem[navScr()];navFocus(navDef(navBox()));return}a.click()}}
-function navBack(){if(NAV.edit)return navEnd(0);const b=navBox();if(!b)return;const B=[...b.querySelectorAll('button')];for(const t of NAVBACK){const e=B.find(x=>x.textContent==t);if(e)return e.click()}}
+/* Esc と ○（B）。走行中は一時停止、それ以外はひとつ前へ */
+function navBack(){if(NAV.edit)return navEnd(0);if(performance.now()<NAV.lock&&!$('ov'))return;const b=navBox();if(!b)return;const B=[...b.querySelectorAll('button')];for(const t of NAVBACK){const e=B.find(x=>x.textContent==t);if(e)return e.click()}}
 function navTab(s){const b=navBox();if(!b||NAV.edit)return;const t=[...b.querySelectorAll('[role=tab]')];if(!t.length)return;const i=t.findIndex(e=>e.getAttribute('aria-selected')=='true');t[(i+s+t.length)%t.length].click();navFocus(b.querySelector('[role=tab][aria-selected=true]'))}
 function navUse(pad){NAV.fresh=!NAV.on||!navBox()?.contains(document.activeElement);NAV.pad=pad;if(!NAV.on){NAV.on=true;document.body.classList.add('nav')}if(NAV.fresh)navKeep()}
 const navOff=()=>{if(NAV.on){navEnd(1);NAV.on=false;document.body.classList.remove('nav')}};
@@ -29,8 +30,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)
  if(e.repeat&&NAV.dn!=e.code){if(/^Arrow|^Space$|^Enter$/.test(e.code)&&!tx)e.preventDefault();return}NAV.dn=e.code;const c=e.code,ar={ArrowUp:-1,ArrowDown:1,ArrowLeft:-2,ArrowRight:2}[c];let done=1;
  if(ar){if(tx&&(Math.abs(ar)==2||a.tagName=='TEXTAREA'&&a.value&&!(ar<0?a.selectionStart==0:a.selectionStart==a.value.length)))return;navUse(false);NAV.rep=e.repeat?NAV.rep+1:0;if(!NAV.fresh)Math.abs(ar)==2?navSide(ar/2,NAV.rep):navVert(ar)}
  else if(c=='Enter'||c=='NumpadEnter'||c=='Space'&&!tx){if(a&&a.tagName=='TEXTAREA'||e.repeat)return;navUse(false);navOk()}
- else if(c=='Escape'&&!$('hud').hidden)return;
- else if(c=='Escape'||c=='Backspace'&&!tx){navUse(false);NAV.fresh=0;navBack()}
+ else if(c=='Escape'||c=='Backspace'&&!tx){if(e.repeat)return;navUse(false);NAV.fresh=0;navBack()}
  else if((c=='KeyQ'||c=='KeyE')&&!tx&&b.querySelector('[role=tab]')){navUse(false);navTab(c=='KeyE'?1:-1)}
  else done=0;
  if(done){e.preventDefault();e.stopPropagation()}},true);
@@ -41,10 +41,10 @@ function padNav(now){const g=padGet();if(!g)return;const B=i=>!!g.buttons[i]?.pr
  const st=hit('st',B(9)),vw=hit('vw',B(8)),ok=hit('ok',B(0)),bk=hit('bk',B(1)),l=hit('l',B(4)),r=hit('r',B(5));
  const dir={up:B(12)||y<-.6,down:B(13)||y>.6,left:B(14)||x<-.6,right:B(15)||x>.6},go=[];for(const k in dir){const v=dir[k];if(v&&!PADS.p[k]){PADS.t[k]=now+360;PADS['n'+k]=0;go.push(k)}else if(v&&now>PADS.t[k]){PADS.t[k]=now+85;PADS['n'+k]++;go.push(k)}PADS.p[k]=v}
  if(ok||bk||st)AC&&AC.state=='suspended'&&AC.resume();
- if(race){for(const k in dir)PADS.t[k]=1e15;if(st)pause();if(vw){OPT.cam=OPT.cam=='up'?'north':'up';saveSoon()}return}
+ if(race){for(const k in dir)PADS.t[k]=1e15;if(st||bk)pause();if(vw){OPT.cam=OPT.cam=='up'?'north':'up';saveSoon()}return}
  if(!navBox())return;
  if(st){navUse(true);if($('ov')&&!$('hud').hidden){if(R.me.pit!=2)return resume()}const e=navBox().querySelector('button.go');if(e&&!$('ov'))e.click();return}
- if(go.length||ok||bk||l||r){navUse(true);if(NAV.fresh&&!bk)return;for(const k of go)k=='left'||k=='right'?navSide(k=='right'?1:-1,PADS['n'+k]):navVert(k=='down'?1:-1);if(ok)navOk();if(bk){if($('ov')&&!$('hud').hidden&&!NAV.edit){if(R.me.pit!=2)resume()}else navBack()}if(l)navTab(-1);if(r)navTab(1)}
+ if(go.length||ok||bk||l||r){navUse(true);if(NAV.fresh&&!bk)return;for(const k of go)k=='left'||k=='right'?navSide(k=='right'?1:-1,PADS['n'+k]):navVert(k=='down'?1:-1);if(ok)navOk();if(bk)navBack();if(l)navTab(-1);if(r)navTab(1)}
  const ry=g.axes[3]||0;if(Math.abs(ry)>.2)navBox()?.scrollBy(0,ry*16)}
 /* コントローラー用の文字入力 */
 function softKey(inp){const max=inp.maxLength>0?inp.maxLength:12,K=['あいうえおかきくけこ','さしすせそたちつてと','なにぬねのはひふへほ','まみむめもやゆよわん','らりるれろっゃゅょー'];let kt=0,v=inp.value;const out=h('p',{css:'font-size:24px;border:2px solid;padding:4px 10px;min-height:44px;margin-bottom:8px'}),grid=h('div',{cls:'keys'});

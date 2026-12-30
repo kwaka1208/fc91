@@ -85,11 +85,12 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;text-align:left;
 .touch #tc{display:flex}.touch #h2{bottom:112px;width:150px}.touch #h2 .c{grid-template-columns:5.2em 1fr}.touch #h2 .c span:last-child{display:none}.touch #h3{bottom:112px;width:150px;padding:6px 10px}.touch #h3 .s,.touch #h3 .g{font-size:32px}
 #ov{position:fixed;inset:0;background:rgba(22,24,28,.55);display:grid;place-items:center;padding:16px;overflow:auto}#ov .pan{width:min(680px,100%);margin:auto}
 .nav :focus{outline:4px solid #2b5fc4;outline-offset:2px}.nav .edit{background:#ffe9a8;outline-color:var(--red)}.nav input[type=color].edit{outline-width:6px}
+kbd{font:inherit;display:inline-block;border:2px solid var(--ink);background:#fff;padding:0 8px;line-height:1.5;margin:2px 4px 2px 0;white-space:nowrap;box-shadow:0 2px 0 var(--ink)}.ktb h2{margin-bottom:6px}.ktb thead th{border-bottom:3px solid var(--ink);white-space:nowrap}.ktb tbody th{font-size:16px;color:var(--ink);white-space:nowrap}.ktb td:nth-child(2){background:#f3f1ea}.or{margin-right:6px}.tips{margin:12px 0 0;padding-left:1.4em}
 #nhint{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:9;background:var(--ink);color:#fff;padding:6px 18px;font-size:14px;white-space:nowrap;pointer-events:none}
 .keys{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}.keys button{padding:0}
 [hidden]{display:none!important}
 @media(max-width:800px){.gar{grid-template-columns:minmax(0,1fr)}.gar>.car{border-right:0;border-bottom:3px solid var(--ink)}#carcv{height:auto;aspect-ratio:2/1;background:#6c6f76}.gar>.car,.stk{display:contents}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;position:sticky;top:-16px;z-index:2;background:#6c6f76;padding:2px;color:#fff}.st{display:block;padding:3px 8px;font-size:13px;line-height:1.25}.st span{display:block}.st b{font-size:16px;text-align:left}.st i{min-width:0;font-size:13px;margin-left:4px}}
-@media(max-width:620px){.tms{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tms strong{font-size:16px}#map{width:104px;height:104px}#hb{top:122px}#sign{top:176px;left:10px;transform:none;padding:2px 8px;font-size:14px}#sign b{font-size:24px}#psv{top:178px;left:10px;transform:none;padding:6px 12px}#psv b{font-size:24px}#flag{top:222px;left:10px;transform:none;padding:2px 10px 2px 4px}#flag canvas{width:50px;height:36px}#flag b{font-size:12px}#flag span{font-size:15px}#h1{min-width:140px;font-size:14px;padding:6px 10px}td,th{padding:6px 4px;font-size:14px}.hm{display:none}.four{grid-template-columns:minmax(0,1fr)}.opt{grid-template-columns:repeat(2,minmax(0,1fr))}.news .pod{height:280px}}
+@media(max-width:620px){.tms{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tms strong{font-size:16px}#map{width:104px;height:104px}#hb{top:122px}#sign{top:176px;left:10px;transform:none;padding:2px 8px;font-size:14px}#sign b{font-size:24px}#psv{top:178px;left:10px;transform:none;padding:6px 12px}#psv b{font-size:24px}#flag{top:222px;left:10px;transform:none;padding:2px 10px 2px 4px}#flag canvas{width:50px;height:36px}#flag b{font-size:12px}#flag span{font-size:15px}#h1{min-width:140px;font-size:14px;padding:6px 10px}td,th{padding:6px 4px;font-size:14px}.ktb td,.ktb th,.ktb tbody th{font-size:12px;padding:5px 2px;white-space:normal}.ktb tbody th{min-width:4em}.ktb kbd{padding:0 4px;border-width:1px;margin-right:2px}.ktb .or{margin-right:0;display:block}.hm{display:none}.four{grid-template-columns:minmax(0,1fr)}.opt{grid-template-columns:repeat(2,minmax(0,1fr))}.news .pod{height:280px}}
 @media(max-height:520px){#h2{font-size:13px}#h3 .s,#h3 .g{font-size:32px}#msg{top:22%}}
 @media(prefers-reduced-motion:reduce){button:active{transform:none}}
 
@@ -570,9 +571,9 @@ function beep(f){if(!AC||OPT.mute||R.o.demo)return;const o=AC.createOscillator()
 
 /* 走行中の車のタイヤ。前輪は曲がる向きに切れ、接地面の模様が回って見える */
 function wheelStep(o,dt){if(!(dt>0))return;const v=o.rev?-3.5:o.v||0,h=o.h,q=o.hp==null?h:o.hp;o.hp=h;const yaw=Math.atan2(Math.sin(h-q),Math.cos(h-q))/dt;
- // 実際の切れ角は数度なので、見てわかるように約5倍にしている
- let s=Math.abs(v)>3?clamp(yaw/Math.max(Math.abs(v),6)*4.7*5,-.42,.42):0;if(o.pit==2)s=0;if(o.me&&!o.pit&&!o.out)s+=(R.go<0?inp().s:o.st||0)*.2-(o.dr||0)*.7;
- o.sa=(o.sa||0)+(clamp(s,-.56,.56)-(o.sa||0))*Math.min(1,dt*11);
+ // 実際の切れ角は数度なので、見てわかるように約2.5倍にしている
+ let s=Math.abs(v)>3?clamp(yaw/Math.max(Math.abs(v),6)*4.7*2.5,-.24,.24):0;if(o.pit==2)s=0;if(o.me&&!o.pit&&!o.out)s+=(R.go<0?inp().s:o.st||0)*.1-(o.dr||0)*.5;
+ o.sa=(o.sa||0)+(clamp(s,-.32,.32)-(o.sa||0))*Math.min(1,dt*11);
  // コマ送りで逆回転に見えない速さに抑える
  const w=u=>19*u/(Math.abs(u)+12),f=o.lkw||o.spin?0:w(v),r=o.spin?0:w(v*(1+(o.spw||0)*2)+(o.spw?6:0));o.rf=((o.rf||0)+f*dt)%6.2832;o.rr=((o.rr||0)+r*dt)%6.2832}
 function tyre(g,x,y,w,hh,a,ph,mk){g.save();g.translate(x,y);if(a)g.rotate(a);g.fillStyle='#141518';g.beginPath();g.roundRect(-w/2,-hh/2,w,hh,.08);g.fill();g.fillStyle='#34363c';g.fillRect(-w*.3,-hh*.42,w*.6,hh*.84);
@@ -984,8 +985,13 @@ function records(){const st=h('span',{cls:'note'}),ta=h('textarea',{id:'bk',rows
  scr('rec',pan('記録・データ',btn('戻る',()=>show(home)),table(['コース','自分の記録','当時のPP','差','使ったマシン',''],CIR.map(c=>{const r=D.rec[c.id];return{c:[c.n,r?fmt(r.t):'—',fmt(c.pole),r?(r.t-c.pole>=0?'+':'−')+Math.abs(r.t-c.pole).toFixed(3):'',r?`${by(CHS,r.su.ch).n}＋${by(ENG,r.su.en).n}`:'',r?btn('このマシンを使う',()=>{const s=fixSetup(r.su);if(D.gar.length>=30)D.gar.pop();D.gar.push(s);D.cur=D.gar.length-1;save();show(garage,()=>show(records))}):'']}}),[4])),
  pan('データの保存',null,h('p',{},'記録とマシンは、このブラウザの中に自動で保存されます。インターネットには送られません。別のパソコンへ移すときは、下の文字を控えてください。'),h('div',{cls:'row',css:'margin:12px 0'},btn('バックアップを作る',()=>{ta.value='FC91B-'+btoa(unescape(encodeURIComponent(JSON.stringify({...D,rec:Object.fromEntries(Object.entries(D.rec).map(([k,r])=>[k,{t:r.t,su:r.su,g:[]}]))}))));copy(ta,st)}),btn('この文字から戻す',()=>{let o;try{o=JSON.parse(decodeURIComponent(escape(atob(ta.value.trim().replace(/^FC91B-/,'')))));if(o.v!=1||!Array.isArray(o.gar))throw 0}catch(e){st.textContent='読み取れませんでした。文字が欠けていないか確かめてください';return}ask('今のデータを置き換えますか？','置き換える',()=>{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}load();save();show(records)})}),btn('記録をすべて消す',()=>ask('コース記録をすべて消しますか？','消す',()=>{D.rec={};save();show(records)})),st),ta))}
 function help(){const nmI=h('input',{type:'text',id:'pname',maxlength:10,value:OPT.name});nmI.addEventListener('input',()=>{OPT.name=nmI.value.slice(0,10)||'わたし';saveSoon()});const kv=(a,b)=>h('tr',{},h('td',{css:'white-space:nowrap'},a),h('td',{},b));
- scr('help',pan('遊び方・設定',btn('戻る',()=>show(home)),h('div',{cls:'two'},h('div',{},h('h2',{css:'margin-bottom:6px'},'操作'),h('table',{},h('tbody',{},kv('← →（A D）','ハンドル'),kv('↑（W・X）','アクセル'),kv('↓（S・Z・スペース）','ブレーキ。止まってから押すと後退'),kv('E／Q','シフトアップ／ダウン（マニュアル）'),kv('P','次の周回でピットに入る'),kv('Esc','一時停止'),kv('C','画面の向きを変える'),kv('コントローラー','左スティックでハンドル、R2 アクセル、L2 ブレーキ、R1／L1 変速、△（Y）でピット、START で一時停止、SELECT で画面の向き'),kv('メニュー','矢印キーか十字キーで移動、Enter か ×（A）で決定、Esc か ○（B）で戻る。ガレージの項目は Q／E か L1／R1'))),h('h2',{css:'margin:16px 0 6px'},'旗の意味'),h('table',{},h('tbody',{},kv('黄','この先に止まった車やスピンした車がいる'),kv('白','この先に遅い車がいる'),kv('青','周回遅れにされる。速い車に道をゆずる'),kv('緑','危険な場所を過ぎた'),kv('チェッカー','先頭がゴールした。この周で終わり')))),
-  h('div',{},h('h2',{css:'margin-bottom:6px'},'設定'),h('div',{cls:'opt'},h('label',{},'あなたの名前',nmI),sel('g3','運転の補助',GR,OPT.grade,v=>{OPT.grade=v;saveSoon()}),sel('cam3','画面の向き',[['up','進む方向が上'],['north','北が上（固定）']],OPT.cam,v=>{OPT.cam=v;saveSoon()}),sel('vw3','視点の高さ',VW,OPT.view,v=>{OPT.view=v;saveSoon()}),sel('ln','走行ラインの表示',[['1','出す'],['0','出さない']],OPT.line?1:0,v=>{OPT.line=v=='1';saveSoon()}),sel('aa','自動アクセル',[['0','しない'],['1','する（スマホ向け）']],OPT.autoacc?1:0,v=>{OPT.autoacc=v=='1';saveSoon()}),sel('mu','音',[['0','鳴らす'],['1','消す']],OPT.mute?1:0,v=>{OPT.mute=v=='1';saveSoon()})),h('h2',{css:'margin:16px 0 6px'},'速く走るコツ'),h('p',{},'路面の線が黄色になったらブレーキの準備、赤で踏みます。芝ではハンドルを切りすぎると回り、砂に入るとほぼ止まります。前の車の真後ろは空気抵抗が減りますが、水温が上がります。')))),
+ const kc=t=>String(t).split(' ').map(x=>x=='止まってから'?h('span',{cls:'or'},x):h('kbd',{},x.replace(/_/g,' '))),tb=(c,rows)=>h('div',{cls:'ktb'},h('h2',{},c),h('table',{},h('thead',{},h('tr',{},['操作','キーボード','PlayStation','Xbox'].map(t=>h('th',{scope:'col'},t)))),h('tbody',{},rows.map(r=>h('tr',{},h('th',{scope:'row'},r[0]),r.slice(1).map(k=>h('td',{},kc(k))))))));
+ scr('help',pan('遊び方・設定',btn('戻る',()=>show(home)),h('div',{cls:'two'},
+  tb('走行中',[['ハンドル','← →','左スティック','左スティック'],['アクセル','↑','R2','RT'],['ブレーキ','↓','L2','LT'],['後退','止まってから ↓','止まってから L2','止まってから LT'],['シフトアップ','E','R1','RB'],['シフトダウン','Q','L1','LB'],['ピットに入る','P','△','Y'],['一時停止','Esc','○ OPTIONS','B メニュー'],['画面の向き','C','SHARE','ビュー']]),
+  tb('メニュー',[['移動','← ↑ ↓ →','十字キー','十字キー'],['決定','Enter','×','A'],['戻る','Esc','○','B'],['走行に戻る','Esc','○ OPTIONS','B メニュー'],['ガレージの項目','Q E','L1 R1','LB RB'],['つまみを動かす','← →','十字キー左右','十字キー左右'],['画面を送る','↑ ↓','右スティック','右スティック']])),
+  h('ul',{cls:'note tips'},h('li',{},'周回数などの選択欄は、決定を押してから左右で選び、もう一度決定で確定します。戻るを押すと取り消せます。'),h('li',{},'シフトは、変速をマニュアルにしたときだけ使います。'),h('li',{},'キーボードは、W A S D でも運転できます（A D がハンドル、W がアクセル、S がブレーキ）。'),h('li',{},'コントローラーは、十字キーの左右でも曲がれます。Switch 用は、一番下のボタンが決定、右のボタンが戻るです。'))),
+ pan('設定とコツ',null,h('div',{cls:'two'},
+  h('div',{},h('div',{cls:'opt'},h('label',{},'あなたの名前',nmI),sel('g3','運転の補助',GR,OPT.grade,v=>{OPT.grade=v;saveSoon()}),sel('cam3','画面の向き',[['up','進む方向が上'],['north','北が上（固定）']],OPT.cam,v=>{OPT.cam=v;saveSoon()}),sel('vw3','視点の高さ',VW,OPT.view,v=>{OPT.view=v;saveSoon()}),sel('ln','走行ラインの表示',[['1','出す'],['0','出さない']],OPT.line?1:0,v=>{OPT.line=v=='1';saveSoon()}),sel('aa','自動アクセル',[['0','しない'],['1','する（スマホ向け）']],OPT.autoacc?1:0,v=>{OPT.autoacc=v=='1';saveSoon()}),sel('mu','音',[['0','鳴らす'],['1','消す']],OPT.mute?1:0,v=>{OPT.mute=v=='1';saveSoon()})),h('h2',{css:'margin:16px 0 6px'},'速く走るコツ'),h('p',{},'路面の線が黄色になったらブレーキの準備、赤で踏みます。芝ではハンドルを切りすぎると回り、砂に入るとほぼ止まります。前の車の真後ろは空気抵抗が減りますが、水温が上がります。')),h('div',{},h('h2',{css:'margin-bottom:6px'},'旗の意味'),h('table',{},h('tbody',{},kv('黄','この先に止まった車やスピンした車がいる'),kv('白','この先に遅い車がいる'),kv('青','周回遅れにされる。速い車に道をゆずる'),kv('緑','危険な場所を過ぎた'),kv('チェッカー','先頭がゴールした。この周で終わり')))))),
  pan('このゲームについて',null,h('p',{},'登場するドライバー、チーム、メーカーの名前はすべて架空のものです。コースの形、開催順、周回数、PPタイム、移籍や交代の時期は1991年の記録に基づきます。エンジンの回転数は当時の計測値を参考にし、馬力・重量・車体の性能差は推定を含むゲーム用の値です。見やすくするため、車は実寸より大きく、道幅も抜きやすいように広げています。'),h('p',{css:'margin-top:8px'},'個人が作った非公式のゲームです。実在のドライバー、チーム、メーカー、レースの主催団体、ゲーム会社とは関係ありません。'),h('p',{cls:'note',css:'margin-top:8px'},'コース形状：f1-circuits-svg（julesr0y、CC BY 4.0）を加工。書体：DotGothic16（SIL Open Font License 1.1）。')))}
 /* 起動 */
 const RK=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'];
@@ -1004,7 +1010,7 @@ const navBox=()=>$('ov')||($('hud').hidden?ui().firstElementChild:null);
 const navScr=()=>{const o=$('ov');return o?'ov:'+(o.querySelector('h2')?.textContent||''):(ui().firstElementChild?.id||'')+':'+(ui().querySelector('h1')?.textContent||'')};
 const navEls=b=>[...b.querySelectorAll('button,select,input,textarea')].filter(e=>!e.disabled&&e.offsetParent!==null&&!(e.tagName=='BUTTON'&&e.closest('.sl')));
 const navKey=e=>e.id||e.getAttribute('aria-label')||e.textContent.replace(/[✓\s]|\d+%?/g,'');
-const NAVBACK=['戻る','やめる','これで決定','走行に戻る'];
+const NAVBACK=['戻る','やめる','これで決定','走行に戻る','ホームへ'];
 function navDef(b){const q=s=>b.querySelector(s),B=[...b.querySelectorAll('button')],no=B.find(e=>e.textContent=='やめる');if($('ov')&&no)return no;if(b.id=='teams')return q('[aria-pressed=true]');return q('button.go')||B.find(e=>!NAVBACK.includes(e.textContent))||B[0]||navEls(b)[0]}
 function navFocus(e){if(!e)return;e.focus({preventScroll:true});e.scrollIntoView({block:'nearest',inline:'nearest'});const s=e.closest('.scr')||$('ov');if(s&&s.scrollBy){const r=e.getBoundingClientRect(),h=innerHeight;if(r.bottom>h-70)s.scrollBy(0,r.bottom-h+70);else if(r.top<24)s.scrollBy(0,r.top-24)}}
 function navKeep(){// 画面が作り直されても、同じ場所に戻す
@@ -1018,7 +1024,8 @@ function navSide(s,n){const a=document.activeElement;if(NAV.edit){const e=NAV.ed
  if(a&&a.type=='range'){const st=+a.step||1,span=(a.max-a.min)/st,k=n>14&&span>60?5:1;const o=a.value;a.value=+a.value+s*st*k;if(a.value!=o)a.dispatchEvent(new Event('input',{bubbles:true}));return}navMove(s>0?'right':'left')}
 function navVert(s){if(NAV.edit&&NAV.edit.e.tagName=='SELECT')return navSide(s,0);if(NAV.edit)navEnd(1);navMove(s>0?'down':'up')}
 function navOk(){if(performance.now()<NAV.lock)return;const had=NAV.fresh,a=navKeep();if(!a||had)return;if(NAV.edit)return navEnd(1);if(a.tagName=='SELECT'||a.type=='color'){NAV.edit={e:a,v:a.value};a.classList.add('edit');return}if(a.type=='text'){if(NAV.pad)softKey(a);return}if(a.tagName=='BUTTON'){if(a.closest('.crs')){a.click();delete NAV.mem[navScr()];navFocus(navDef(navBox()));return}a.click()}}
-function navBack(){if(NAV.edit)return navEnd(0);const b=navBox();if(!b)return;const B=[...b.querySelectorAll('button')];for(const t of NAVBACK){const e=B.find(x=>x.textContent==t);if(e)return e.click()}}
+/* Esc と ○（B）。走行中は一時停止、それ以外はひとつ前へ */
+function navBack(){if(NAV.edit)return navEnd(0);if(performance.now()<NAV.lock&&!$('ov'))return;const b=navBox();if(!b)return;const B=[...b.querySelectorAll('button')];for(const t of NAVBACK){const e=B.find(x=>x.textContent==t);if(e)return e.click()}}
 function navTab(s){const b=navBox();if(!b||NAV.edit)return;const t=[...b.querySelectorAll('[role=tab]')];if(!t.length)return;const i=t.findIndex(e=>e.getAttribute('aria-selected')=='true');t[(i+s+t.length)%t.length].click();navFocus(b.querySelector('[role=tab][aria-selected=true]'))}
 function navUse(pad){NAV.fresh=!NAV.on||!navBox()?.contains(document.activeElement);NAV.pad=pad;if(!NAV.on){NAV.on=true;document.body.classList.add('nav')}if(NAV.fresh)navKeep()}
 const navOff=()=>{if(NAV.on){navEnd(1);NAV.on=false;document.body.classList.remove('nav')}};
@@ -1028,8 +1035,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)
  if(e.repeat&&NAV.dn!=e.code){if(/^Arrow|^Space$|^Enter$/.test(e.code)&&!tx)e.preventDefault();return}NAV.dn=e.code;const c=e.code,ar={ArrowUp:-1,ArrowDown:1,ArrowLeft:-2,ArrowRight:2}[c];let done=1;
  if(ar){if(tx&&(Math.abs(ar)==2||a.tagName=='TEXTAREA'&&a.value&&!(ar<0?a.selectionStart==0:a.selectionStart==a.value.length)))return;navUse(false);NAV.rep=e.repeat?NAV.rep+1:0;if(!NAV.fresh)Math.abs(ar)==2?navSide(ar/2,NAV.rep):navVert(ar)}
  else if(c=='Enter'||c=='NumpadEnter'||c=='Space'&&!tx){if(a&&a.tagName=='TEXTAREA'||e.repeat)return;navUse(false);navOk()}
- else if(c=='Escape'&&!$('hud').hidden)return;
- else if(c=='Escape'||c=='Backspace'&&!tx){navUse(false);NAV.fresh=0;navBack()}
+ else if(c=='Escape'||c=='Backspace'&&!tx){if(e.repeat)return;navUse(false);NAV.fresh=0;navBack()}
  else if((c=='KeyQ'||c=='KeyE')&&!tx&&b.querySelector('[role=tab]')){navUse(false);navTab(c=='KeyE'?1:-1)}
  else done=0;
  if(done){e.preventDefault();e.stopPropagation()}},true);
@@ -1040,10 +1046,10 @@ function padNav(now){const g=padGet();if(!g)return;const B=i=>!!g.buttons[i]?.pr
  const st=hit('st',B(9)),vw=hit('vw',B(8)),ok=hit('ok',B(0)),bk=hit('bk',B(1)),l=hit('l',B(4)),r=hit('r',B(5));
  const dir={up:B(12)||y<-.6,down:B(13)||y>.6,left:B(14)||x<-.6,right:B(15)||x>.6},go=[];for(const k in dir){const v=dir[k];if(v&&!PADS.p[k]){PADS.t[k]=now+360;PADS['n'+k]=0;go.push(k)}else if(v&&now>PADS.t[k]){PADS.t[k]=now+85;PADS['n'+k]++;go.push(k)}PADS.p[k]=v}
  if(ok||bk||st)AC&&AC.state=='suspended'&&AC.resume();
- if(race){for(const k in dir)PADS.t[k]=1e15;if(st)pause();if(vw){OPT.cam=OPT.cam=='up'?'north':'up';saveSoon()}return}
+ if(race){for(const k in dir)PADS.t[k]=1e15;if(st||bk)pause();if(vw){OPT.cam=OPT.cam=='up'?'north':'up';saveSoon()}return}
  if(!navBox())return;
  if(st){navUse(true);if($('ov')&&!$('hud').hidden){if(R.me.pit!=2)return resume()}const e=navBox().querySelector('button.go');if(e&&!$('ov'))e.click();return}
- if(go.length||ok||bk||l||r){navUse(true);if(NAV.fresh&&!bk)return;for(const k of go)k=='left'||k=='right'?navSide(k=='right'?1:-1,PADS['n'+k]):navVert(k=='down'?1:-1);if(ok)navOk();if(bk){if($('ov')&&!$('hud').hidden&&!NAV.edit){if(R.me.pit!=2)resume()}else navBack()}if(l)navTab(-1);if(r)navTab(1)}
+ if(go.length||ok||bk||l||r){navUse(true);if(NAV.fresh&&!bk)return;for(const k of go)k=='left'||k=='right'?navSide(k=='right'?1:-1,PADS['n'+k]):navVert(k=='down'?1:-1);if(ok)navOk();if(bk)navBack();if(l)navTab(-1);if(r)navTab(1)}
  const ry=g.axes[3]||0;if(Math.abs(ry)>.2)navBox()?.scrollBy(0,ry*16)}
 /* コントローラー用の文字入力 */
 function softKey(inp){const max=inp.maxLength>0?inp.maxLength:12,K=['あいうえおかきくけこ','さしすせそたちつてと','なにぬねのはひふへほ','まみむめもやゆよわん','らりるれろっゃゅょー'];let kt=0,v=inp.value;const out=h('p',{css:'font-size:24px;border:2px solid;padding:4px 10px;min-height:44px;margin-bottom:8px'}),grid=h('div',{cls:'keys'});
