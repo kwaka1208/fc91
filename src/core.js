@@ -68,7 +68,12 @@ const CIR=[
  ['suzuka','鈴鹿','日本GP',5864,53,94.700,'G.ベルゲー',.3,21,1.1,'park'],
  ['adelaide','アデレード','オーストラリアGP',3780,81,74.041,'A.セノ',.55,20,.9,'city',0,1]
 ].map((a,i)=>({id:a[0],n:a[1],gp:a[2],len:a[3],laps:a[4],pole:a[5],by:a[6],bump:a[7],amb:a[8],abr:a[9],kind:a[10],wet91:a[12]||0,rd:i+1}));
-const CALG={phoenix: 0.901, interlagos: 0.943, imola: 0.862, monaco: 0.717, montreal: 0.764, mexico: 0.833, magnycours: 0.982, silverstone: 0.943, hockenheim: 0.796, hungaroring: 0.899, spa: 0.93, monza: 0.876, estoril: 1.035, catalunya: 0.972, suzuka: 0.972, adelaide: 0.837};
+/* 実際の平均道幅(m)。TUMFTM racetrack-database の衛星写真による測定値と、サーキットの公表値から。
+   imola・monaco・phoenix・adelaide は公表値が見つからず推定、magnycours は公表の最小10.4〜最大18mからの推定 */
+const WID={phoenix:11,interlagos:11.9,imola:11,monaco:9,montreal:9.7,mexico:12.2,magnycours:12,silverstone:13.8,hockenheim:12.6,hungaroring:10,spa:9.8,monza:9.4,estoril:12.8,catalunya:11.2,suzuka:9.8,adelaide:11};
+/* 車は見やすいように実寸(全幅2.15m)より大きく、幅3.88mで描く。道幅も同じ倍率にして、車と道の比率を実際に合わせる */
+const CARK=1.8;
+const CALG={phoenix: 0.925, interlagos: 0.959, imola: 0.904, monaco: 0.756, montreal: 0.843, mexico: 0.847, magnycours: 1.003, silverstone: 0.937, hockenheim: 0.818, hungaroring: 0.953, spa: 0.999, monza: 1.035, estoril: 1.041, catalunya: 1.008, suzuka: 1.043, adelaide: 0.863};
 const by=(A,id)=>A.find(a=>a.id===id)||A[0];
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,G0=9.81,RW=.33;
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -85,8 +90,8 @@ function track(id){
  const N=Math.round(c.len/4);let[Q]=res(P,N);
  for(let k=0;k<7;k++)Q=Q.map((p,i)=>{const a=Q[(i+N-1)%N],b=Q[(i+1)%N],e=Q[(i+N-2)%N],f=Q[(i+2)%N];return[(e[0]+f[0]+4*(a[0]+b[0])+6*p[0])/16,(e[1]+f[1]+4*(a[1]+b[1])+6*p[1])/16]});
  let L;[Q,L]=res(Q,N);const s=c.len/L;Q=Q.map(p=>[p[0]*s,p[1]*s]);[Q,L]=res(Q,N);
- // 道幅の半分。抜きやすいように実際より広い。急カーブと、隣り合う区間は、広い道が重ならないように中心線をゆるめる
- const hw=c.kind=='sea'?9.5:c.kind=='city'?11.5:12;
+ // 道幅の半分。急カーブと、隣り合う区間は、道が重ならないように中心線をゆるめる
+ const hw=WID[id]/2*CARK;
  const near=[];if(c.kind=='sea')for(let i=0;i<N;i++)for(let j=i+15;j<N;j++)if(Math.min(j-i,N-j+i)>=15&&Math.hypot(Q[i][0]-Q[j][0],Q[i][1]-Q[j][1])<hw*2+16)near.push([i,j]);
  for(let q=0;q<400;q++){let ch=0;const M=new Float32Array(N);for(let i=0;i<N;i++){const a=Q[(i+N-1)%N],p=Q[i],b=Q[(i+1)%N],u=p[0]-a[0],v=p[1]-a[1],w=b[0]-p[0],z=b[1]-p[1],l=Math.hypot(u,v)*Math.hypot(w,z);if(Math.abs(u*z-v*w)/l/(L/N)>1/(hw+1.5)){ch=1;for(let g=-4;g<=4;g++)M[(i+g+N)%N]=1}}
   if(c.kind=='sea'){const D=hw*2+4,F=Q.map(()=>[0,0]);for(const[i,j]of near){const u=Q[i][0]-Q[j][0],v=Q[i][1]-Q[j][1],d=Math.hypot(u,v);if(d<D){ch=1;const f=(D-d)*.06/d;F[i][0]+=u*f;F[i][1]+=v*f;F[j][0]-=u*f;F[j][1]-=v*f;for(let g=-5;g<=5;g++)M[(i+g+N)%N]=M[(j+g+N)%N]=1}}Q=Q.map((p,i)=>[p[0]+clamp(F[i][0],-.4,.4),p[1]+clamp(F[i][1],-.4,.4)])}
