@@ -28,15 +28,15 @@ function startRace(o){
  const m=R.me;if(m){m.su=JSON.parse(JSON.stringify(o.su));if(R.wet&&!m.su.ty.includes(4)){m.su.ty=[4,4,4,4];R.rainT=1}m.co=freshCond();m.co.fuel=o.fuel!=null?o.fuel:m.su.fuel;m.co.temp=70;m.dr=0;m.st=0;m.gear=0;m.i=Math.floor(m.s/T.ds);m.rpm=6000;m.sh=0;m.spin=0;m.fuel0=m.co.fuel;recomp();}
  if(o.mode=='race'){R.go=-4.2;R.lights=0}else R.go=o.mode=='free'?0:-3.6;
  R.pits=pitSlots(T);const f=m||R.cars[0];R.cam.x=f.x;R.cam.y=f.y;R.cam.a=f.h;R.focus=f;
- say(R.rainT?'雨用タイヤを装着しました':o.mode=='race'?T.c.n+' '+o.laps+'周':o.mode=='free'?'フリー走行':'');
+ say(R.rainT?'雨用タイヤを装着しました':o.mode=='race'?T.c.n+' '+o.laps+'周':o.prac?'シフト練習':o.mode=='free'?'フリー走行':'');
 }
 function recomp(){const m=R.me;m.c=compile(m.su,R.T,m.co,R.wet);R.prof=sim(m.c,R.T).V;R.rt=0}
 function say(t){if(t){R.msg=[{t,e:R.t+3.2}];}}
 const inp=()=>{let s=(key.ArrowRight||key.KeyD||touch.r?1:0)-(key.ArrowLeft||key.KeyA||touch.l?1:0),a=key.ArrowUp||key.KeyW||key.KeyX||touch.a?1:0,b=key.ArrowDown||key.KeyS||key.KeyZ||key.Space||touch.b?1:0,an=0;
- if(typeof OPT!='undefined'&&OPT.autoacc&&!b)a=1;
+ if(typeof OPT!='undefined'&&(OPT.autoacc||R&&R.o.aa)&&!b)a=1;
  const gp=padGet();if(gp){const x=gp.axes[0]||0;if(Math.abs(x)>.08){s=clamp((x-Math.sign(x)*.08)/.92,-1,1);an=1}if(gp.buttons[14]?.pressed)s=-1;if(gp.buttons[15]?.pressed)s=1;a=Math.max(a,gp.buttons[7]?.value||0,gp.buttons[0]?.pressed?1:0);b=Math.max(b,gp.buttons[6]?.value||0,gp.buttons[2]?.pressed?1:0);for(const[n,f]of[[5,()=>shift(1)],[4,()=>shift(-1)],[3,pitReq]]){const p=gp.buttons[n]?.pressed;if(p&&!gpP[n])f();gpP[n]=p}}
  return{s,a,b,an}};const gpP={};
-function shift(d){const m=R&&R.me;if(!m||!R.o.manual||m.sh>0)return;const n=clamp(m.gear+d,0,m.su.ra.length-1);if(n!=m.gear){m.gear=n;m.sh=m.c.sh;if(d<0){const r=m.v/RW/6.2832*60*m.su.ra[n]*m.su.fin,o=r-m.su.rev;if(o>300){m.co.eng-=o/14000*R.dm;say('オーバーレブ！')}}}}
+function shift(d){const m=R&&R.me;if(!m||!R.o.manual||m.sh>0)return;const n=clamp(m.gear+d,0,m.su.ra.length-1);if(n!=m.gear){const g0=m.gear;m.gear=n;m.sh=m.c.sh;if(R.prac)pracShift(m,g0,d);if(d<0){const r=m.v/RW/6.2832*60*m.su.ra[n]*m.su.fin,o=r-m.su.rev;if(o>300){m.co.eng-=o/14000*R.dm;if(!R.prac)say('オーバーレブ！')}}}}
 function pitReq(){const m=R&&R.me;if(!m||m.out||m.fin||R.o.mode=='ta'||R.o.mode=='quali')return;if(m.pit)return;m.want=!m.want;say(m.want?'次にピットへ入ります':'ピットインを取り消しました')}
 
 function stepMe(dt){
@@ -68,6 +68,7 @@ function stepMe(dt){
  const n=su.ra.length,rat=g=>su.ra[g]*su.fin,rp=g=>v/RW/6.2832*60*rat(g);
  if(!R.o.manual){if(m.sh<=0){if(m.gear<n-1&&rp(m.gear)>su.sh){m.gear++;m.sh=c.sh;m.gv=v;co.gbx-=1.1e-4*R.wm*R.dm/c.g.rel}else if(m.gear>0&&rp(m.gear-1)<su.sh*.93){m.gear--;m.sh=c.sh*.6;co.gbx-=.5e-4*R.wm*R.dm/c.g.rel}}}
  if(m.sh>0)m.sh-=dt;
+ if(R.prac)pracStep(m,dt);
  let rpm=rp(m.gear);const slip=rpm<7000;m.rpm=lerp(m.rpm,!go?(th?10500+Math.sin(R.t*20)*600:4500):slip&&th?Math.max(rpm,7200):Math.min(Math.max(rpm,3500),su.rev+400),Math.min(1,dt*25));
  let F=0;if(th&&m.sh<=0&&co.fuel>0){F=power(su,slip?7200:rpm)*(.55+.45*co.eng)*.92/((slip?7200:rpm)/60*6.2832*RW/rat(m.gear))/c.m*th;if(slip)F=Math.min(F,20)}
  const tr0=c.trac(v)*mus*(sf>1?.55:1)*left;let ax=F,sp=0;if(F>tr0){if(G.tc)ax=tr0*.985;else{sp=Math.min(1.5,F/tr0-1);ax=tr0*.88}}
@@ -151,7 +152,7 @@ function step(dt){
  if(R.end&&R.t>R.end&&!R.done&&!R.o.demo){R.done=1;finishRace()}
 }
 const m0=c=>{c.dr=0};
-function onLap(c,lt,l){R.lapT=[lt,R.t];if(R.o.mode=='race')return;const h=R.hist;R.hist=[];if(R.o.mode=='quali'){R.q=lt;R.end=R.t+2.5;c.fin=R.go;say('予選タイム '+fmt(lt));return}
+function onLap(c,lt,l){R.lapT=[lt,R.t];if(R.o.mode=='race')return;const h=R.hist;R.hist=[];if(R.prac)return pracLap(lt);if(R.o.mode=='quali'){R.q=lt;R.end=R.t+2.5;c.fin=R.go;say('予選タイム '+fmt(lt));return}
  if(!R.o.nosave&&R.o.damage!==false&&typeof record=='function'&&record(R.o.id,lt,R.me.su,h,R.wet))say('コースレコード更新！ '+fmt(lt));else say(fmt(lt))}
 /* ===== 描画 ===== */
 let cv,cx,DPR=1,W=0,H=0;
