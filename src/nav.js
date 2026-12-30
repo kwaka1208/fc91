@@ -5,7 +5,7 @@ const navBox=()=>$('ov')||($('hud').hidden?ui().firstElementChild:null);
 const navScr=()=>{const o=$('ov');return o?'ov:'+(o.querySelector('h2')?.textContent||''):(ui().firstElementChild?.id||'')+':'+(ui().querySelector('h1')?.textContent||'')};
 const navEls=b=>[...b.querySelectorAll('button,select,input,textarea')].filter(e=>!e.disabled&&e.offsetParent!==null&&!(e.tagName=='BUTTON'&&e.closest('.sl')));
 const navKey=e=>e.id||e.getAttribute('aria-label')||e.textContent.replace(/[✓\s]|\d+%?/g,'');
-const NAVBACK=['戻る','やめる','これで決定','走行に戻る','ホームへ'];
+const NAVBACK=['戻る','やめる','これで決定','走行に戻る','観戦に戻る','ホームへ'];
 function navDef(b){const q=s=>b.querySelector(s),B=[...b.querySelectorAll('button')],no=B.find(e=>e.textContent=='やめる');if($('ov')&&no)return no;if(b.id=='teams')return q('[aria-pressed=true]');return q('button.go')||B.find(e=>!NAVBACK.includes(e.textContent))||B[0]||navEls(b)[0]}
 function navFocus(e){if(!e)return;e.focus({preventScroll:true});e.scrollIntoView({block:'nearest',inline:'nearest'});const s=e.closest('.scr')||$('ov');if(s&&s.scrollBy){const r=e.getBoundingClientRect(),h=innerHeight;if(r.bottom>h-70)s.scrollBy(0,r.bottom-h+70);else if(r.top<24)s.scrollBy(0,r.top-24)}}
 function navKeep(){// 画面が作り直されても、同じ場所に戻す
@@ -41,9 +41,9 @@ function padNav(now){const g=padGet();if(!g)return;const B=i=>!!g.buttons[i]?.pr
  const st=hit('st',B(9)),vw=hit('vw',B(8)),ok=hit('ok',B(0)),bk=hit('bk',B(1)),l=hit('l',B(4)),r=hit('r',B(5));
  const dir={up:B(12)||y<-.6,down:B(13)||y>.6,left:B(14)||x<-.6,right:B(15)||x>.6},go=[];for(const k in dir){const v=dir[k];if(v&&!PADS.p[k]){PADS.t[k]=now+360;PADS['n'+k]=0;go.push(k)}else if(v&&now>PADS.t[k]){PADS.t[k]=now+85;PADS['n'+k]++;go.push(k)}PADS.p[k]=v}
  if(ok||bk||st)AC&&AC.state=='suspended'&&AC.resume();
- if(race){for(const k in dir)PADS.t[k]=1e15;if(st||bk)pause();if(vw){OPT.cam=OPT.cam=='up'?'north':'up';saveSoon()}return}
+ if(race){for(const k in dir)PADS.t[k]=1e15;if(st||bk)pause();if(R.o.watch){if(l||go.includes('up')||go.includes('left'))followBy(-1);if(r||go.includes('down')||go.includes('right'))followBy(1)}if(vw){OPT.cam=OPT.cam=='up'?'north':'up';saveSoon()}return}
  if(!navBox())return;
- if(st){navUse(true);if($('ov')&&!$('hud').hidden){if(R.me.pit!=2)return resume()}const e=navBox().querySelector('button.go');if(e&&!$('ov'))e.click();return}
+ if(st){navUse(true);if($('ov')&&!$('hud').hidden){if(R.o.watch||R.me.pit!=2)return resume()}const e=navBox().querySelector('button.go');if(e&&!$('ov'))e.click();return}
  if(go.length||ok||bk||l||r){navUse(true);if(NAV.fresh&&!bk)return;for(const k of go)k=='left'||k=='right'?navSide(k=='right'?1:-1,PADS['n'+k]):navVert(k=='down'?1:-1);if(ok)navOk();if(bk)navBack();if(l)navTab(-1);if(r)navTab(1)}
  const ry=g.axes[3]||0;if(Math.abs(ry)>.2)navBox()?.scrollBy(0,ry*16)}
 /* コントローラー用の文字入力 */

@@ -2,12 +2,12 @@
 const FLAG={yellow:'イエローフラッグ',white:'ホワイトフラッグ',blue:'ブルーフラッグ',green:'グリーンフラッグ',check:'チェッカーフラッグ'};
 const FCOL={yellow:'#f8d51c',white:'#fff',blue:'#1f56c8',green:'#23a34a'};
 function flagStep(dt){
- const m=R.me,T=R.T;R.mar=R.mar||[];for(const o of R.cars){
+ const m=foc(),T=R.T;R.mar=R.mar||[];for(const o of R.cars){
   if(o.out){if(o.outT==null)o.outT=R.t;/* しばらくしたら撤去 */if(!o.me&&!o.gone&&o.v<.5&&R.t-o.outT>90&&(!m||Math.abs(wrapD(o.dist-m.dist))>260))o.gone=1}
   else if(o.q&&!o.pit&&!o.fin&&R.go>12){const s=o.v<.62*o.q.r.V[Math.floor(o.s/T.ds)%T.N];o.slo=s?Math.min(3,(o.slo||0)+dt):Math.max(0,(o.slo||0)-dt*2)}else o.slo=0}
  if(!m||R.o.mode!='race'){R.fl=null;return}
  R.fT=(R.fT||0)-dt;if(R.fT>0)return;R.fT=.1;const mar=[],look=Math.max(380,m.v*6.5);let y=null,w=null,b=null;
- for(const o of R.cars){if(o.me||o.pit||o.gone)continue;const g=wrapD(o.dist-m.dist),stop=o.out||(R.go>12&&!o.fin&&o.v<10);
+ for(const o of R.cars){if(o===m||o.pit||o.gone)continue;const g=wrapD(o.dist-m.dist),stop=o.out||(R.go>12&&!o.fin&&o.v<10);
   if(stop){mar.push(['yellow',o.s-45,o.d]);if(g>-12&&g<look&&(!y||g<y[0]))y=[g,o]}
   else if(o.slo>.7){mar.push(['white',o.s-20,o.d]);if(g>0&&g<look*.8&&m.v>o.v&&(!w||g<w[0]))w=[g,o]}
   else if(g<0&&g>-75&&o.dist-m.dist>T.L*.5&&!m.fin&&!m.out&&!m.pit)b=!b||g>b[0]?[g,o]:b}
@@ -18,7 +18,7 @@ function flagStep(dt){
  else if(w)f={k:'white',a:'この先に遅い車',g:w[0]};
  else if(old&&(old.k=='yellow'||old.k=='white'))f={k:'green',a:'通常走行に戻る',e:R.t+2.2};
  else if(old&&old.k=='green'&&R.t<old.e)f=old;
- else if(b)f={k:'blue',a:'後ろの速い車に道をゆずる'};
+ else if(b)f={k:'blue',a:m.me?'後ろの速い車に道をゆずる':'周回遅れ。道をゆずる'};
  else if(old&&old.k=='blue'&&R.t<old.h)f=old;
  if(f&&f.k=='blue'&&f!=old)f.h=R.t+1.2;
  if(f&&(f.k=='blue'||f.k=='green')){const p=Math.ceil((m.s+50)/140)*140;mar.push([f.k,p,0])}
@@ -44,4 +44,4 @@ function crowdBuf(AC){const sr=22050,n=sr*5,b=AC.createBuffer(1,n,sr),d=b.getCha
  let r=0,q=0;for(let i=0;i<n;i++){r+=d[i]**2;q+=N[i]**2}r=Math.sqrt(r/n);q=Math.sqrt(q/n);for(let i=0;i<n;i++)d[i]=Math.tanh((d[i]/r*.6+N[i]/q*.8)*.22);return b}
 function crowdOn(AC){const s=AC.createBufferSource();s.buffer=crowdBuf(AC);s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=3200;const g=AC.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(AC.destination);s.start();return g}
 /* 歓声の大きさ 0〜1.4。スタンドのある直線（-150m〜+130m）で最大 */
-function cheer(){const m=R.me;if(!m||R.o.demo)return 0;const s=wrapD(m.dist),q=clamp(Math.min((s+330)/180,(300-s)/170),0,1);let e=q*q*(3-2*q);if(R.o.mode=='race'){if(R.go<0)e*=.55;else if(R.go<6)e*=1.25;if(m.fin)e=Math.max(e,.9)*1.3;else if(R.ord&&R.ord.indexOf(m)<3)e*=1.12}else e*=.7;return Math.min(1.4,e)}
+function cheer(){const m=foc();if(!m||R.o.demo)return 0;const s=wrapD(m.dist),q=clamp(Math.min((s+330)/180,(300-s)/170),0,1);let e=q*q*(3-2*q);if(R.o.mode=='race'){if(R.go<0)e*=.55;else if(R.go<6)e*=1.25;if(m.fin)e=Math.max(e,.9)*1.3;else if(R.ord&&R.ord.indexOf(m)<3)e*=1.12}else e*=.7;return Math.min(1.4,e)}
