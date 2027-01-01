@@ -88,7 +88,7 @@ function stepMe(dt){
  const rx=m.x-T.X[bi],ry=m.y-T.Y[bi],al=rx*T.tx[bi]+ry*T.ty[bi];m.d=-rx*T.ty[bi]+ry*T.tx[bi];let s=(bi*T.ds+clamp(al/clamp(1-m.d*T.k[bi],.4,2.5),-T.ds*.75,T.ds*.75)+T.L)%T.L,ds=s-m.s;if(ds>T.L/2)ds-=T.L;if(ds<-T.L/2)ds+=T.L;m.s=s;m.dist+=ds;m.i=bi;
  // 壁
  const sd=m.d>0?1:0,lim=T.lim[sd][bi]-1.2;if(Math.abs(m.d)>lim){const ta=Math.atan2(T.ty[bi],T.tx[bi]);let e=Math.atan2(Math.sin(dir-ta),Math.cos(dir-ta));const out=(sd?1:-1);const hit=Math.max(0,m.v*Math.sin(e)*out);const p=place(T,s,out*lim);m.x=p[0];m.y=p[1];m.d=out*lim;
-  if(hit>.4){m.v*=Math.max(.15,Math.cos(e)-hit*.012);if(m.v>1.5)m.h=ta-out*.03;else{m.h=ta-out*.12}m.st*=.3;if(hit>3){const D=hit*hit/900*R.dm;co.wing-=D*1.6;co.sus-=D*.9;say(hit>14?'激しくクラッシュ！':'ガードレールに接触');R.shake=Math.min(1,hit/14);for(let q=0;q<8;q++)puff(m,'#d8d8d0')}}else if(m.v<2)m.h+=clamp(-out*.25-e,-1,1)*dt*3}
+  if(hit>.4){jolt(Math.min(1,.2+hit/12),Math.min(1,hit/14),hit>3?180+Math.min(320,hit*22):80);m.v*=Math.max(.15,Math.cos(e)-hit*.012);if(m.v>1.5)m.h=ta-out*.03;else{m.h=ta-out*.12}m.st*=.3;if(hit>3){const D=hit*hit/900*R.dm;co.wing-=D*1.6;co.sus-=D*.9;say(hit>14?'激しくクラッシュ！':'ガードレールに接触');R.shake=Math.min(1,hit/14);for(let q=0;q<8;q++)puff(m,'#d8d8d0')}}else if(m.v<2)m.h+=clamp(-out*.25-e,-1,1)*dt*3}
  // 消耗
  const km=m.v*dt/1000*R.wm,C=TYR[su.mk].c,DM=R.dm;const outer=k>0?0:1;const base=(.42+1.0*Math.min(1.2,us*us+(bk/40)**2*.6+(ax/25)**2*.3))*T.c.abr*(1+(T.c.amb-22)*(su.mk=='P'?.018:.010))*(sf==0?1:.7);
  for(let q=0;q<4;q++){const f=q<2,side=q%2,l=C[su.ty[q]];let w=base*(side==outer?1.25:.75);if(f)w*=1+lock*9+Math.max(0,us-.9)*3;else w*=1+sp*6+Math.abs(m.dr)*5+.08*Math.max(0,ax/12);if(su.ty[q]==4&&R.wet<.35)w*=4;if(su.ty[q]!=4&&R.wet>.5)w*=.5;co.ty[q]=Math.min(1.05,co.ty[q]+km/l[2]*w*DM)}
@@ -107,7 +107,7 @@ function stepMe(dt){
 }
 const be0=su=>Math.abs(su.bb-58)*.05;
 function puff(m,c){if(R.smoke.length<70)R.smoke.push({x:m.x-Math.cos(m.h)*3+(R.g()-.5)*3,y:m.y-Math.sin(m.h)*3+(R.g()-.5)*3,r:.7+R.g(),a:.7,c,z:zAt(R.T,m.s)})}
-function retire(c,why){if(c.out)return;c.out=why;c.outAt=c.dist;if(c.me){say('リタイア：'+why);R.end=R.t+3;for(let q=0;q<14;q++)puff(c,why=='エンジンブロー'?'#555':'#ddd')}else if(!R.o.demo)say(c.name+' リタイア（'+why+'）')}
+function retire(c,why){if(c.out)return;c.out=why;c.outAt=c.dist;if(c.me){jolt(.9,.6,why=='自らリタイア'?0:500);say('リタイア：'+why);R.end=R.t+3;for(let q=0;q<14;q++)puff(c,why=='エンジンブロー'?'#555':'#ddd')}else if(!R.o.demo)say(c.name+' リタイア（'+why+'）')}
 /* 給油はL、修理は選んだ分だけ時間がかかる */
 const pitTime=p=>pitPlan(p).T;
 function doPit(p){const m=R.me;m.svc=pitTime(p,m.su);m.svT=m.svc;m.sn=null;m.pj=p;if(p.change||p.ty){m.su.ty=p.ty.slice();m.co.ty=[0,0,0,0]}if(p.fuel)m.co.fuel=Math.min(230,m.co.fuel+p.fuel);if(p.wing)m.co.wing=1;if(p.rep){m.co.sus=Math.min(1,m.co.sus+.5);m.co.brk=1;m.co.eng=Math.min(1,m.co.eng+.15);m.co.gbx=Math.min(1,m.co.gbx+.3)}if(p.aero){m.su.wf=p.wf;m.su.wr=p.wr}for(const k of['wwing','wsus','wty','wfu','wbrk'])m[k]=0}
@@ -141,7 +141,7 @@ function step(dt){
    if(R.o.mode=='race'&&!c.fin&&l1>0&&(l1>=R.o.laps||R.flag)){c.fin=cr;c.flp=l1;if(!R.flag){R.flag=1}if(c.me){say('チェッカー！');R.end=R.t+5;m0(c)}}}}
  const m=R.me;
  if(m&&!m.pit){// スリップストリームと接触
-  let tow=0;for(const o of R.cars){if(o.me||o.pit||o.gone)continue;let g=o.dist-m.dist;g-=Math.round(g/T.L)*T.L;const dd=o.d-m.d;if(g>5&&g<45&&Math.abs(dd)<2.6&&m.v>35)tow=Math.max(tow,1-g/45);if(R.o.contact&&Math.abs(g)<6.6&&Math.abs(dd)<3.3&&!m.fin){const push=(3.3-Math.abs(dd))*Math.sign(dd||1);const nx=-T.ty[m.i],ny=T.tx[m.i];m.x-=nx*push*.5;m.y-=ny*push*.5;o.d+=push*.5;const rv=Math.abs(m.v-o.v);if(Math.abs(g)>4.2){if(g>0&&m.v>o.v){m.v=Math.max(2,o.v*.96)}else if(g<0&&o.v>m.v)o.v=m.v*.95;}if(rv>4&&!m.ct){m.co.wing-=rv*.012*R.dm;say(o.name+'と接触！')}m.ct=.6}}
+  let tow=0;for(const o of R.cars){if(o.me||o.pit||o.gone)continue;let g=o.dist-m.dist;g-=Math.round(g/T.L)*T.L;const dd=o.d-m.d;if(g>5&&g<45&&Math.abs(dd)<2.6&&m.v>35)tow=Math.max(tow,1-g/45);if(R.o.contact&&Math.abs(g)<6.6&&Math.abs(dd)<3.3&&!m.fin){const push=(3.3-Math.abs(dd))*Math.sign(dd||1);const nx=-T.ty[m.i],ny=T.tx[m.i];m.x-=nx*push*.5;m.y-=ny*push*.5;o.d+=push*.5;const rv=Math.abs(m.v-o.v);if(!m.ct)jolt(Math.min(1,.35+rv/16),.35,rv>4?220:110);if(Math.abs(g)>4.2){if(g>0&&m.v>o.v){m.v=Math.max(2,o.v*.96)}else if(g<0&&o.v>m.v)o.v=m.v*.95;}if(rv>4&&!m.ct){m.co.wing-=rv*.012*R.dm;say(o.name+'と接触！')}m.ct=.6}}
   if(m.ct>0)m.ct-=dt;R.tow=tow}
  flagStep(dt);if(R.o.watch)watchStep(dt);
  if(m){R.rt+=dt;if(R.rt>1.2)recomp();R.hc=(R.hc||0)+dt;if(R.hc>.1){R.hc=0;if(m.lap>=0&&R.o.mode!='race')R.hist.push([Math.round(m.x*4),Math.round(m.y*4),Math.round((m.h-m.dr)*50)])}}
