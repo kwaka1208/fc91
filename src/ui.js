@@ -191,5 +191,11 @@ addEventListener('keyup',e=>{key[e.code]=0});addEventListener('blur',()=>{for(co
 addEventListener('pointerdown',e=>{if(e.pointerType=='touch')document.body.classList.add('touch')},true);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
 for(const[id,k]of[['tl','l'],['tr','r'],['ta','a'],['tb','b'],['tu',1],['td',-1]]){const b=$(id);const f=v=>e=>{e.preventDefault();if(typeof k=='number'){if(v)shift(k)}else touch[k]=v};b.addEventListener('pointerdown',f(1));for(const q of['pointerup','pointercancel','pointerleave'])b.addEventListener(q,f(0));b.addEventListener('contextmenu',e=>e.preventDefault())}
 cv=$('cv');cx=cv.getContext('2d');resize();addEventListener('resize',resize);
-let lt=performance.now(),acc=0;function frame(t){requestAnimationFrame(frame);let dt=Math.min(.1,(t-lt)/1000);lt=t;if(!R||window.HOLD)return;if(!R.paused&&!R.done){acc+=dt;while(acc>=1/120){step(1/120);acc-=1/120;if(!R||R.done)break}}if(R){render(dt);if(!R.o.demo)hud(dt);sound()}}
+/* 一時停止中とレース終了後は、タイヤも火花も雨も止めて描く。乱数を毎回同じ並びにすると、同じ絵になる。
+   視点や追う車を替えたときだけ、カメラが動くようにする */
+let stK=null,stMv=false;const RND=Math.random;
+function draw(dt){if(!R.paused&&!R.done){stK=null;stMv=false;return render(dt)}
+ const k=[foc()?.id,OPT.cam,OPT.view,W,H].join();if(stK&&stK!=k)stMv=true;stK=k;
+ if(R.paused&&!stMv)dt=0;let s=7;Math.random=()=>(s=s*16807%2147483647)/2147483647;try{render(dt)}finally{Math.random=RND}}
+let lt=performance.now(),acc=0;function frame(t){requestAnimationFrame(frame);let dt=Math.min(.1,(t-lt)/1000);lt=t;if(!R||window.HOLD)return;if(!R.paused&&!R.done){acc+=dt;while(acc>=1/120){step(1/120);acc-=1/120;if(!R||R.done)break}}if(R){draw(dt);if(!R.o.demo)hud(dt);sound()}}
 load();show(home);requestAnimationFrame(frame);document.fonts?.ready?.then(()=>{if(cur&&cur[0]==garage)show(garage)});

@@ -174,7 +174,7 @@ function body3(o,own,wh){const g=G3.g,U=G3.U,wk=work3(o),off=wk?(wk.wing&&wk.win
  const mk=G3.wh[o.ty===4||o.su&&o.su.ty&&o.su.ty.includes(4)?1:0];const whl=(x,y,z,a,p,r,d,w,q=mk)=>{g.uniformMatrix4fv(U.M,false,M4.mul(M4.mul(M4.mul(M,M4.tr(x,y,z)),M4.mul(M4.rz(a),M4.mul(M4.rx(r),M4.ry(p)))),M4.tr(0,0,0,d,w,d)));draw3(q)};
  WHL.forEach(([x,y,d,w],i)=>{const f=i<2,q=wk&&wk.wh&&wk.wh[i];if(!q||q.on)whl(x,y,d/2,f?o.sa||0:0,f?o.rf||0:o.rr||0,0,d,w);else whl(x,y-Math.sign(y)*.04,d/2,0,0,0,.34,.16,G3.hub);if(q)for(const t of[q.old,!q.on&&q.nw])if(t)whl(t[0],t[1],t[2],0,.6,t[3],d,w)});
  if(wk&&wk.wing&&wk.wing.act){const W=wk.wing,k2='W'+o.col.join()+o.pat,b2=G3.cars[k2]||(G3.cars[k2]=vbo(wing3(Mesh(),o)));const pw=(f,sd,h,r)=>{g.uniformMatrix4fv(U.M,false,M4.mul(M,M4.mul(M4.tr(1.87+f,sd,h),M4.mul(M4.rz(r),M4.tr(-1.87,0,0)))));draw3(b2)};if(W.q>.15)pw(1.5*W.a,-W.z*2.6*W.a,.35*Math.sin(W.a*Math.PI),W.a*.9);if(W.q<.75)pw(1.3*(1-W.b),W.z*2.4*(1-W.b),.45*Math.sin(Math.min(1,(1-W.b)*1.5)*Math.PI/2)*(1-W.b),-(1-W.b)*.9)}
- if(own){const st=o.me?(R.go<0?inp().s:o.st||0)*1.5-(o.dr||0)*2:(o.sa||0)*6;G3.sr=lerp(G3.sr||0,clamp(st,-2.2,2.2),.25);g.uniformMatrix4fv(U.M,false,M4.mul(M4.mul(M,M4.tr(.4,0,.6)),M4.mul(M4.ry(-.35),M4.rx(-G3.sr))));draw3(G3.sw);
+ if(own){const st=o.me?(R.go<0?inp().s:o.st||0)*1.5-(o.dr||0)*2:(o.sa||0)*6;G3.sr=lerp(G3.sr||0,clamp(st,-2.2,2.2),R.paused?0:.25);g.uniformMatrix4fv(U.M,false,M4.mul(M4.mul(M,M4.tr(.4,0,.6)),M4.mul(M4.ry(-.35),M4.rx(-G3.sr))));draw3(G3.sw);
   // 鏡
   g.uniformMatrix4fv(U.M,false,M);g.bindTexture(g.TEXTURE_2D,G3.ft);draw3(G3.mir);g.bindTexture(g.TEXTURE_2D,G3.tx)}}
 /* 毎コマ作り直すもの：影、タイヤ跡、走行ライン、旗、煙、ピットの人 */
@@ -233,7 +233,7 @@ function render3(dt){const T=R.T,f=foc(),q=gl3();if(!q){if(!G3bad)return false;O
  for(const o of R.cars)if(!o.gone)wheelStep(o,dt);const tn=tunStep(f,dt);dyn3(f);
  // 幽霊（自己ベスト）
  R.gst3=null;if(R.ghost&&R.me&&R.me.lap>=0&&R.o.mode=='ta'){const t=(R.go-R.me.t0)*10,i=Math.floor(t),a=R.ghost[i],b=R.ghost[i+1];if(a&&b&&R.me.dist>0){const k=t-i,o={x:lerp(a[0],b[0],k)/4,y:lerp(a[1],b[1],k)/4,h:a[2]/50,col:R.me.col,pat:R.me.pat,hel:R.me.hel,rf:R.me.rf,rr:R.me.rr};if((o.x-f.x)**2+(o.y-f.y)**2>36)R.gst3=o,o.z3=zAt(T,land(T).near(o.x,o.y)[0]*T.ds)}}
- const a=f.h-(f.dr||0),cs=Math.cos(a),sn=Math.sin(a),hs=clamp((f.v-30)/55,0,1),sh=calm||R.paused?0:(hs*hs*.012+Math.max(0,R.shake||0)*.06+(f.sf==1?.03:f.sf>1&&f.v>5?.05:0))*(T.c.bump*.7+.6),ez=EYE.z*CS+(f.z3||0)+(Math.random()-.5)*sh,ex=f.x+cs*EYE.x*CS,ey=f.y+sn*EYE.x*CS;
+ const a=f.h-(f.dr||0),cs=Math.cos(a),sn=Math.sin(a),hs=clamp((f.v-30)/55,0,1),sh=calm||R.paused||R.done?0:(hs*hs*.012+Math.max(0,R.shake||0)*.06+(f.sf==1?.03:f.sf>1&&f.v>5?.05:0))*(T.c.bump*.7+.6),ez=EYE.z*CS+(f.z3||0)+(Math.random()-.5)*sh,ex=f.x+cs*EYE.x*CS,ey=f.y+sn*EYE.x*CS;
  const lk=clamp((f.sa||0)*.55,-.16,.16);q.lk=lerp(q.lk||0,lk,Math.min(1,dt*5));const pitch=(f.pt3||0)-.055+(calm?0:clamp((c.ac||0)*.0011,-.035,.016))+(Math.random()-.5)*sh*.25,roll=calm?0:-q.lk*.16;
  const th=.9,asp=W/H,ty=Math.min(.86,Math.max(.5,th/asp)),tx=ty*asp;
  g.enable(g.CULL_FACE);g.disable(g.CULL_FACE);

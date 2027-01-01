@@ -1,5 +1,5 @@
 /* 走行中の車のタイヤ。前輪は曲がる向きに切れ、接地面の模様が回って見える */
-function wheelStep(o,dt){if(!(dt>0))return;const v=o.rev?-3.5:o.v||0,h=o.h,q=o.hp==null?h:o.hp;o.hp=h;const yaw=Math.atan2(Math.sin(h-q),Math.cos(h-q))/dt;
+function wheelStep(o,dt){if(!(dt>0)||R.paused||R.done)return;const v=o.rev?-3.5:o.v||0,h=o.h,q=o.hp==null?h:o.hp;o.hp=h;const yaw=Math.atan2(Math.sin(h-q),Math.cos(h-q))/dt;
  // 実際の切れ角は数度なので、見てわかるように約2.5倍にしている
  let s=Math.abs(v)>3?clamp(yaw/Math.max(Math.abs(v),6)*4.7*2.5,-.24,.24):0;if(o.pit==2)s=0;if(o.me&&!o.pit&&!o.out)s+=(R.go<0?inp().s:o.st||0)*.1-(o.dr||0)*.5;
  o.sa=(o.sa||0)+(clamp(s,-.32,.32)-(o.sa||0))*Math.min(1,dt*11);
