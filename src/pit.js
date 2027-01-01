@@ -6,15 +6,20 @@ const pitW=(T,s)=>{s=(s%T.L+T.L)%T.L;return s>T.L/2?s-T.L:s};
 const pitProf=(P,w)=>P.fast*Math.min(sm01((w-P.a)/75),sm01((P.b-w)/65));
 // box を渡すと、その前後だけ作業レーンへ寄る
 function pitD(T,s,box){const P=T.pit,w=pitW(T,s);if(w<P.a||w>P.b)return null;let d=pitProf(P,w);if(box!=null)d+=(P.work-P.fast)*Math.min(sm01((w-box+13)/11),sm01((box+14-w)/11));return P.z*d}
-function pitSlots(T){const P=T.pit,t=[...new Set(lineup(T.c.rd).map(a=>a.ch))];if(!R.o.watch)t.splice(t.length>>1,0,'ME');const st=(P.w1-P.w0)/(t.length-1),at={};t.forEach((c,i)=>at[c]=P.w0+i*st);return{t,at,st}}
+function pitSlots(T){const P=T.pit,t=[...new Set(lineup(T.c.rd).map(a=>a.ch))];/* 自分は所属チームのピットを使う */const my=R.me&&R.me.ch;if(my&&!t.includes(my))t.push(my);const st=(P.w1-P.w0)/(t.length-1),at={};t.forEach((c,i)=>at[c]=P.w0+i*st);if(my)at.ME=at[my];return{t,at,st}}
 const boxOf=c=>c.me?R.pits.at.ME:R.pits.at[c.ch]??R.pits.at.ME;
 // 同じチームの2台が同時に入らないようにする
+// 同じピットを先に使っている車があれば、手前で待つ
+const boxWait=c=>R.cars.some(o=>o!==c&&boxOf(o)==boxOf(c)&&(o.pit==2||o.pit==1&&(g=>g>0||g==0&&o.me)(wrapD(o.dist-c.dist))));
+const crewCol=o=>by(CHS,o.ch).col;
 const boxBusy=c=>R.cars.some(o=>o!==c&&o.pit&&boxOf(o)==boxOf(c));
 // 前の車が近いときの上限速度
 function pitGap(c){let v=99;for(const o of R.cars){if(o===c||!o.pit||o.pit==2)continue;const g=wrapD(o.dist-c.dist);if(g>0&&g<34&&Math.abs(o.d-c.d)<3.2)v=Math.min(v,Math.max(0,o.v+(g-13)*1.6))}return v}
-const pitClear=c=>!R.cars.some(o=>{if(o===c||!o.pit||o.pit==2)return false;const g=wrapD(c.dist-o.dist);return g>-9&&g<26&&Math.abs(o.d)<R.T.pit.fast+2.2});
+const pitClear=c=>!R.cars.some(o=>{if(o===c||!o.pit||o.pit==2||o.wait)return false;const g=wrapD(c.dist-o.dist);return g>-9&&g<26&&Math.abs(o.d)<R.T.pit.fast+2.2});
 /* 作業の段取り。[始まり,終わり] 秒 */
 function pitPlan(p){let t=2;if(p.change)t=7;if(p.fuel)t=Math.max(t,3+p.fuel/12);const o={tyre:p.change?[0,7]:null,fuel:p.fuel?[.4,2.6+p.fuel/12]:null};for(const[k,d]of[['wing',8],['rep',14],['aero',3]])if(p[k]){o[k]=[t,t+d];t+=d}o.T=t;return o}
+/* バイザーを拭く人の近づき具合 0〜1（1で拭いている） */
+const wipeAt=(t,T)=>T<4?0:Math.min(sm01((t-.9)/.6),sm01((Math.min(T-1.5,6.2)-t)/.5));
 /* ===== 描画 ===== */
 function mkPit(T,S){const P=T.pit,N=T.N,at=(w,d)=>place(T,(w%T.L+T.L)%T.L,P.z*d);P.at=at;
  const band=(w0,w1,f,h)=>{const p=new Path2D(),n=Math.ceil((w1-w0)/4),W=i=>w0+(w1-w0)*i/n;for(let i=0;i<=n;i++)p.lineTo(...at(W(i),f(W(i))).slice(0,2));for(let i=n;i>=0;i--)p.lineTo(...at(W(i),h(W(i))).slice(0,2));p.closePath();return p},line=(w0,w1,f)=>{const p=new Path2D(),n=Math.ceil((w1-w0)/4);for(let i=0;i<=n;i++){const w=w0+(w1-w0)*i/n;p.lineTo(...at(w,f(w)).slice(0,2))}return p};
@@ -29,10 +34,10 @@ function pitGround(g,c,rad){const T=R.T,P=T.pit,S=T.scn.pit;g.fillStyle='#777b81
  g.strokeStyle='#f4f4f0';g.lineWidth=.35;g.stroke(S.edge);g.setLineDash([3,2]);g.stroke(S.mid);g.setLineDash([]);g.strokeStyle='#fff';g.lineWidth=.5;g.stroke(S.blend1);g.stroke(S.blend2);
  const near=(w,d,r=14)=>{const p=P.at(w,d);return(p[0]-c.x)**2+(p[1]-c.y)**2<(rad+r)**2?p:null};
  for(const[w,t]of[[P.a+58,'PIT'],[P.a+90,'PIT'],[P.b-78,'EXIT']]){const p=near(w,pitProf(P,w));if(!p)continue;g.save();g.translate(p[0],p[1]);g.rotate(p[2]+Math.PI/2);g.fillStyle='rgba(255,255,255,.85)';g.font='2.6px DotGothic16,sans-serif';g.textAlign='center';g.scale(1,1.9);g.fillText(t,0,0,5);g.restore()}
- for(const k of R.pits.t){const w=R.pits.at[k],p=near(w,P.work);if(!p)continue;const me=k=='ME',L=R.pits.st;g.save();g.translate(p[0],p[1]);g.rotate(p[2]);g.strokeStyle=me?'#f8d51c':'rgba(255,255,255,.7)';g.lineWidth=me?.4:.24;g.strokeRect(-4.6,-2.5,9.2,5);g.beginPath();g.moveTo(3,-2.5);g.lineTo(3,2.5);g.stroke();g.restore()}}
+ for(const k of R.pits.t){const w=R.pits.at[k],p=near(w,P.work);if(!p)continue;const me=R.me&&k==R.me.ch,L=R.pits.st;g.save();g.translate(p[0],p[1]);g.rotate(p[2]);g.strokeStyle=me?'#f8d51c':'rgba(255,255,255,.7)';g.lineWidth=me?.4:.24;g.strokeRect(-4.6,-2.5,9.2,5);g.beginPath();g.moveTo(3,-2.5);g.lineTo(3,2.5);g.stroke();g.restore()}}
 function pitWalls(g,c,rad){const T=R.T,P=T.pit,S=T.scn.pit,me=R.me,hs=i=>(i*7919%97)/97;
  g.fillStyle='rgba(20,22,26,.3)';g.save();g.translate(.5,.7);g.fill(S.wall);g.restore();g.fillStyle='#e4e6e8';g.fill(S.wall);g.strokeStyle='#8d9299';g.lineWidth=.2;g.stroke(S.wall);
- R.pits.t.forEach((k,n)=>{const w=R.pits.at[k],p=P.at(w,P.gar),q=p&&(p[0]-c.x)**2+(p[1]-c.y)**2<(rad+24)**2;if(!q)return;const own=k=='ME',tm=own&&!me?null:by(CHS,own?me.ch:k),col=own&&me?me.col:tm?tm.col:['#888','#aaa','#fff'],z=P.z,L=R.pits.st-.5;
+ R.pits.t.forEach((k,n)=>{const w=R.pits.at[k],p=P.at(w,P.gar),q=p&&(p[0]-c.x)**2+(p[1]-c.y)**2<(rad+24)**2;if(!q)return;const own=me&&k==me.ch,tm=by(CHS,k),col=tm.col,z=P.z,L=R.pits.st-.5;
   const busy=R.cars.some(o=>o.pit&&boxOf(o)==w&&(o.pit==2||Math.abs(pitW(T,o.s)-w)<60));
   g.save();g.translate(p[0],p[1]);g.rotate(p[2]);
   g.fillStyle='rgba(20,30,20,.3)';g.fillRect(-L/2+.8,z>0?1:-13.6,L,13.4);g.fillStyle='#26282d';g.fillRect(-L/2,z>0?0:-2.6,L,2.6);
@@ -40,7 +45,7 @@ function pitWalls(g,c,rad){const T=R.T,P=T.pit,S=T.scn.pit,me=R.me,hs=i=>(i*7919
   g.fillStyle='#c8202a';g.fillRect(-L/2+.7,z*1.15-.5,1.9,1);g.fillStyle='#e9ecef';g.fillRect(-L/2+.7,z*1.15-.12,1.9,.24);for(let i=0;i<4;i++){g.fillStyle='#0e0f11';g.beginPath();g.arc(L/2-1-i*1.25,z*1.1,.6,0,7);g.fill();g.fillStyle='#5b5e64';g.beginPath();g.arc(L/2-1-i*1.25,z*1.1,.24,0,7);g.fill()}
   // 屋根とチームカラーの看板
   g.fillStyle='#eceae4';g.fillRect(-L/2,z>0?2.4:-13,L,10.6);g.fillStyle=col[0];g.fillRect(-L/2,z>0?2.4:-4.6,L,2.2);g.fillStyle=col[1]==col[0]?col[2]:col[1];g.fillRect(-L/2,z>0?4.6:-5.1,L,.5);g.strokeStyle='#16181c';g.lineWidth=.22;g.strokeRect(-L/2,z>0?2.4:-13,L,10.6);
-  if(tm){g.save();g.translate(0,z*8.7);g.rotate(Math.PI/2);g.fillStyle='#3a3c42';g.font='1.5px DotGothic16,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(own?'わがチーム':tm.team,0,0,7);g.restore()}
+  if(tm){g.save();g.translate(0,z*8.7);g.rotate(Math.PI/2);g.fillStyle='#3a3c42';g.font='1.5px DotGothic16,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(tm.team,0,0,7);g.restore()}
   if(own){g.fillStyle='#f8d51c';g.fillRect(-L/2,z>0?12.2:-13,L,.8)}
   // 待機中のクルー。自分の車が来るときは配置につく
   const hat=col[1]==col[0]?'#fff':col[1];if(!busy)for(let i=0;i<3;i++)man(g,-2.6+i*2.4+hs(n*5+i),-z*(.7+hs(n+i)*.7),-z*Math.PI/2+(hs(n*3+i)-.5),col[0],hat,0);
@@ -50,7 +55,7 @@ function pitWalls(g,c,rad){const T=R.T,P=T.pit,S=T.scn.pit,me=R.me,hs=i=>(i*7919
   if(own&&me&&(me.want||me.pit==1)){g.fillStyle='#16181c';g.fillRect(-1.9,-z*2.6-.8,3.8,1.6);g.save();g.translate(0,-z*2.6);g.rotate(Math.PI/2);g.fillStyle='#f8d51c';g.font='1.3px DotGothic16,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('IN',0,0);g.restore()}
   g.restore()})}
 /* 停車中の車とクルー */
-function service(g,o){const T=R.T,z=T.pit.z,run=o.svc!=null,p=o.pj||{change:true},pl=pitPlan(p),t=run?o.svT-o.svc:-1,col=o.col[0],hat=o.col[1]==col?(o.col[2]==col?'#fff':o.col[2]):o.col[1],left=run?o.svc:99,up=run&&t>.45&&left>.35&&(p.change||p.rep);
+function service(g,o){const T=R.T,z=T.pit.z,run=o.svc!=null,p=o.pj||{change:true},pl=pitPlan(p),t=run?o.svT-o.svc:-1,cc=crewCol(o),col=cc[0],hat=cc[1]==col?(cc[2]==col?'#fff':cc[2]):cc[1],left=run?o.svc:99,up=run&&t>.45&&left>.35&&(p.change||p.rep);
  const k=(a,b)=>clamp((t-a)/(b-a),0,1),bz=Math.sin(R.t*31)*.05;g.save();g.translate(o.x,o.y);g.rotate(o.h);
  // ジャッキアップで影が離れる
  if(up){g.fillStyle='rgba(20,22,26,.25)';g.fillRect(-3.3,-1.1,6.8,3)}
@@ -75,6 +80,8 @@ function service(g,o){const T=R.T,z=T.pit.z,run=o.svc!=null,p=o.pj||{change:true
  // 修理：カウルを外して両側から
  if(p.rep){const r=pl.rep,act=run&&t>r[0]&&t<r[1];if(act){g.fillStyle='#4a4d54';g.beginPath();g.roundRect(-2.7,-.45,2.1,.9,.2);g.fill();g.strokeStyle='#c9ccd0';g.lineWidth=.14;for(let i=0;i<4;i++){g.beginPath();g.moveTo(-2.5+i*.5,-.35);g.lineTo(-2.5+i*.5,.35);g.stroke()}g.save();g.translate(-1.4,z*4.2);g.rotate(.3);g.fillStyle=col;g.beginPath();g.roundRect(-1.2,-.45,2.4,.9,.35);g.fill();g.strokeStyle='#16181c';g.lineWidth=.1;g.stroke();g.restore()}for(const s of[1,-1])man(g,-1.2,s*(act?1.55:3.4)+(act?bz:0),-s*Math.PI/2,'#2a4f8f','#fff',act?.95:0)}
  if(p.aero){const r=pl.aero,act=run&&t>r[0]&&t<r[1];man(g,act?4.3:5.4,-1.1,Math.PI,col,'#fff',act?.8:0);man(g,act?-4.3:-5.4,1.1,0,col,'#fff',act?.8:0)}
+ // ヘルメットのバイザーを拭く
+ {const a=run?wipeAt(t,o.svT):0,y=z*lerp(3.3,1.55,a);man(g,.75,y,-z*Math.PI/2,col,hat,a>.9?1.35:.5);if(a>.9){const q=Math.sin(t*9)*.28;g.fillStyle='#fff';g.strokeStyle='#16181c';g.lineWidth=.08;g.fillRect(.28,q-.22,.3,.44);g.strokeRect(.28,q-.22,.3,.44)}}
  // 合図の棒（赤：停止、緑：発進）
  {const go=run&&left<.45,x=5.9,y=-z*2.7;man(g,x,y,Math.PI-z*.6,'#f07a1e','#fff',.9);g.save();g.translate(x-.6,y+z*.4);g.rotate(go?-z*1.3:0);g.strokeStyle='#2a2c31';g.lineWidth=.22;g.beginPath();g.moveTo(0,0);g.lineTo(-.7,z*2);g.stroke();g.fillStyle=go?'#23a34a':'#d8261c';g.strokeStyle='#fff';g.lineWidth=.2;g.beginPath();g.arc(-.8,z*2.5,.85,0,7);g.fill();g.stroke();g.restore()}
  g.restore()}

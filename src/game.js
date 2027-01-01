@@ -45,10 +45,10 @@ function stepMe(dt){
  const ws=m.s>T.L/2?m.s-T.L:m.s;
  // ピットレーン自動走行
  if(m.want&&!m.pit&&ws>T.pit.a-90&&ws<T.pit.a+5){m.pit=1;m.pd=m.d;m.want=0}
- if(m.pit||m.fin){const bx=R.pits.at.ME,tgtv=m.pit==2?0:m.pit?Math.min(pitGap(m),ws<T.pit.a?42:33,m.pit==1?Math.max(2.5,Math.sqrt(22*Math.max(0,bx-ws))):99):Math.min(R.prof[m.i]*.6,50);
+ if(m.pit||m.fin){const bx=R.pits.at.ME,tgtv=m.pit==2?0:m.pit?Math.min(pitGap(m),ws<T.pit.a?42:33,m.pit==1?(m.wait=boxWait(m)&&ws<bx-1)?Math.sqrt(22*Math.max(0,bx-11.5-ws)):Math.max(2.5,Math.sqrt(22*Math.max(0,bx-ws))):99):Math.min(R.prof[m.i]*.6,50);
   const pd=m.pit?pitD(T,m.s,bx):T.o[m.i];const a=m.v<tgtv?Math.min(12,(tgtv-m.v)*3):-Math.min(34,(m.v-tgtv)*8);m.v=Math.max(0,m.v+a*dt);const od=m.d;m.d+=clamp((pd==null?m.pd*(m.pit==1?1:0):pd)-m.d,-18*dt,18*dt);
   m.dist+=m.v*dt;m.s=(m.dist%T.L+T.L)%T.L;const p=place(T,m.s,m.d);m.x=p[0];m.y=p[1];m.h=p[2]+Math.atan2(m.d-od,Math.max(.05,m.v*dt))*.8;m.i=p[3];m.dr=0;m.st=0;m.gear=c.GR[m.v|0];m.rpm=lerp(m.rpm,m.pit==2?4500:c.RP[m.v|0],.1);
-  if(m.pit==1&&ws>bx-.5&&ws<bx+20){m.v=0;m.pit=2;if(typeof openPit=='function'&&!R.bot)openPit();else{doPit({ty:su.ty.slice(),fuel:80,rep:1});}}
+  if(m.wait&&m.v<1&&!m.wsay){m.wsay=1;say('チームメイトの作業が終わるのを待っています')}if(!m.pit)m.wsay=0;if(m.pit==1&&!m.wait&&ws>bx-.5&&ws<bx+20){m.v=0;m.pit=2;if(typeof openPit=='function'&&!R.bot)openPit();else{doPit({ty:su.ty.slice(),fuel:80,rep:1});}}
   if(m.pit==2&&m.svc!=null){m.svc-=dt;if(m.svc<=0){m.svc=null;m.pit=3;say('ピットアウト　静止'+m.svT.toFixed(1)+'秒');recomp()}}
   if(m.pit==3&&ws>T.pit.b){m.pit=0;m.pits++}
   co.temp+=(82-co.temp)*dt*.05;return}
@@ -120,7 +120,7 @@ function stepAI(c,dt,ord,oi){
  const life=TYR[q.su.mk].c[c.ty][2];c.w+=c.v*dt/1000*R.wm*T.c.abr/life*.85;
  const left=R.o.laps-c.dist/T.L;if(!c.want&&!c.pit&&R.o.mode=='race'&&!c.fin&&((c.w>.74&&left>1.2&&left*T.L/1000*R.wm/life>.18)||(wr!=wetNow&&left>1.3&&Math.abs(R.wet-.4)>.12)))c.want=1;
  const ws=c.s>T.L/2?c.s-T.L:c.s;if(c.want&&ws>T.pit.a-90&&ws<T.pit.a&&left>.5&&!boxBusy(c)){c.pit=1;c.want=0}
- if(c.pit){const box=boxOf(c),pd=pitD(T,c.s,box);if(pd!=null)to=pd;if(c.pit==1){tv=Math.min(pitGap(c),ws<T.pit.a?42:33,Math.max(2.5,Math.sqrt(22*Math.max(0,box-ws))));if(ws>box-.5&&ws<box+30){c.pit=2;c.pj={change:true};c.svT=c.svc=7+R.g()*2;c.sn=null;c.ty=wetNow?4:1+(R.g()<.4?1:0);c.q=aiCar(c.ch,T,c.ty,40,wetNow);c.w=0}}if(c.pit==2){tv=0;c.v=0;if(c.svc>.4||pitClear(c))c.svc-=dt;if(c.svc<=0){c.svc=null;c.pit=3}}if(c.pit==3){tv=Math.min(33,pitGap(c));if(ws>T.pit.b){c.pit=0;c.pits++}}}
+ if(c.pit){const box=boxOf(c),pd=pitD(T,c.s,box);if(pd!=null)to=pd;if(c.pit==1){tv=Math.min(pitGap(c),ws<T.pit.a?42:33,(c.wait=boxWait(c)&&ws<box-1)?Math.sqrt(22*Math.max(0,box-11.5-ws)):Math.max(2.5,Math.sqrt(22*Math.max(0,box-ws))));if(!c.wait&&ws>box-.5&&ws<box+30){c.pit=2;c.pj={change:true};c.svT=c.svc=7+R.g()*2;c.sn=null;c.ty=wetNow?4:1+(R.g()<.4?1:0);c.q=aiCar(c.ch,T,c.ty,40,wetNow);c.w=0}}if(c.pit==2){tv=0;c.v=0;if(c.svc>.4||pitClear(c))c.svc-=dt;if(c.svc<=0){c.svc=null;c.pit=3}}if(c.pit==3){tv=Math.min(33,pitGap(c));if(ws>T.pit.b){c.pit=0;c.pits++}}}
  else for(let z=oi-1,n=0;z>=0&&n<5;z--,n++){const o=ord[z];if(o.pit||o.gone||(o.out&&Math.abs(o.d)>T.hw))continue;let g=o.dist-c.dist;const lp=Math.round(g/T.L);g-=lp*T.L;if(g<=0||g>10+c.v*.5)continue;const od=o.d-c.d;if(Math.abs(od)<4.2){const m=T.hw-1.9;const L=o.d-4.4,Rr=o.d+4.4;to=L<-m?Rr:Rr>m?L:Math.abs(L-T.o[(i+8)%N])<Math.abs(Rr-T.o[(i+8)%N])?L:Rr;to=clamp(to,-m,m);if(g<8.5&&Math.abs(od)<3.2)tv=Math.min(tv,o.v*.985);else if(g<16&&Math.abs(od)<3)tv=Math.min(tv,o.v+4)}else if(g<12)to=clamp(c.d,-T.hw+2,T.hw-2);break}
  // 横に並んだプレイヤーには1台ぶんの幅を残す
  const me=R.me;if(me&&!c.pit&&!me.pit){let g=me.dist-c.dist;g-=Math.round(g/T.L)*T.L;const od=c.d-me.d;if(g>-13&&g<9&&Math.abs(od)>2.6){const e=T.hw-1.9;to=od>0?Math.max(to,Math.min(e,me.d+4.6)):Math.min(to,Math.max(-e,me.d-4.6))}}
