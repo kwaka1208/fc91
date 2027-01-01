@@ -5,7 +5,7 @@ const sm01=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 const pitW=(T,s)=>{s=(s%T.L+T.L)%T.L;return s>T.L/2?s-T.L:s};
 const pitProf=(P,w)=>P.fast*Math.min(sm01((w-P.a)/75),sm01((P.b-w)/65));
 // box を渡すと、その前後だけ作業レーンへ寄る
-function pitD(T,s,box){const P=T.pit,w=pitW(T,s);if(w<P.a||w>P.b)return null;let d=pitProf(P,w);if(box!=null)d+=(P.work-P.fast)*Math.min(sm01((w-box+13)/11),sm01((box+14-w)/11));return P.z*d}
+function pitD(T,s,box){const P=T.pit,w=pitW(T,s);if(w<P.a||w>P.b)return null;let d=pitProf(P,w);if(box!=null)d+=(P.work-P.fast)*Math.min(sm01((w-box+11.5)/10),sm01((box+14-w)/11));return P.z*d}
 function pitSlots(T){const P=T.pit,t=[...new Set(lineup(T.c.rd).map(a=>a.ch))];/* 自分は所属チームのピットを使う */const my=R.me&&R.me.ch;if(my&&!t.includes(my))t.push(my);const st=(P.w1-P.w0)/(t.length-1),at={};t.forEach((c,i)=>at[c]=P.w0+i*st);if(my)at.ME=at[my];return{t,at,st}}
 const boxOf=c=>c.me?R.pits.at.ME:R.pits.at[c.ch]??R.pits.at.ME;
 // 同じチームの2台が同時に入らないようにする
@@ -50,17 +50,18 @@ function pitWalls(g,c,rad){const T=R.T,P=T.pit,S=T.scn.pit,me=R.me,hs=i=>(i*7919
   // 待機中のクルー。自分の車が来るときは配置につく
   const hat=col[1]==col[0]?'#fff':col[1];if(!busy)for(let i=0;i<3;i++)man(g,-2.6+i*2.4+hs(n*5+i),-z*(.7+hs(n+i)*.7),-z*Math.PI/2+(hs(n*3+i)-.5),col[0],hat,0);
   g.restore();
-  // ピットウォールの机と担当者
-  const s=P.at(w,P.wall+2.1);g.save();g.translate(s[0],s[1]);g.rotate(s[2]);g.fillStyle='#4a4d54';g.fillRect(-1.8,-.45,3.6,.9);g.fillStyle='#8fc8ea';g.fillRect(-1.5,-.25,1.1,.5);g.fillRect(.1,-.25,1.1,.5);man(g,-1,z*1,-z*Math.PI/2,col[0],hat,.7);man(g,.9,z*1.05,-z*Math.PI/2,col[0],'#fff',0);
+  // ピットウォールの看板
+  const s=P.at(w,P.wall+2.1);g.save();g.translate(s[0],s[1]);g.rotate(s[2]);
   if(own&&me&&(me.want||me.pit==1)){g.fillStyle='#16181c';g.fillRect(-1.9,-z*2.6-.8,3.8,1.6);g.save();g.translate(0,-z*2.6);g.rotate(Math.PI/2);g.fillStyle='#f8d51c';g.font='1.3px DotGothic16,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('IN',0,0);g.restore()}
   g.restore()})}
 /* 停車中の車とクルー */
-function service(g,o){const T=R.T,z=T.pit.z,run=o.svc!=null,p=o.pj||{change:true},pl=pitPlan(p),t=run?o.svT-o.svc:-1,cc=crewCol(o),col=cc[0],hat=cc[1]==col?(cc[2]==col?'#fff':cc[2]):cc[1],left=run?o.svc:99,up=run&&t>.45&&left>.35&&(p.change||p.rep);
+const manAt=man;
+function service(g,o){const man=(_,x,y,...q)=>{const C=Math.cos(o.h),S=Math.sin(o.h);if(!inWay(o.x+C*x-S*y,o.y+S*x+C*y))manAt(g,x,y,...q)},T=R.T,z=T.pit.z,run=o.svc!=null,p=o.pj||{change:true},pl=pitPlan(p),t=run?o.svT-o.svc:-1,cc=crewCol(o),col=cc[0],hat=cc[1]==col?(cc[2]==col?'#fff':cc[2]):cc[1],left=run?o.svc:99,up=run&&t>.45&&left>.35&&(p.change||p.rep);
  const k=(a,b)=>clamp((t-a)/(b-a),0,1),bz=Math.sin(R.t*31)*.05;g.save();g.translate(o.x,o.y);g.rotate(o.h);
  // ジャッキアップで影が離れる
  if(up){g.fillStyle='rgba(20,22,26,.25)';g.fillRect(-3.3,-1.1,6.8,3)}
  const done=[];
- if(p.change)[[2.31,1.56],[2.31,-1.56],[-2.41,1.5],[-2.41,-1.5]].forEach(([x,y],i)=>{const f=x>0,s=Math.sign(y),dl=[.0,.25,.45,.15][i],u=run?clamp((t-.55-dl)/(5.3+dl*.6),0,1):0,on=u<.27||u>.55,ww=f?1.12:1.22,hh=f?.52:.73;
+ if(p.change)[[2.31,1.56],[2.31,-1.56],[-2.41,1.5],[-2.41,-1.5]].forEach(([x,y],i)=>{const f=x>0,s=Math.sign(y);if(!run&&s!=z)return;const dl=[.0,.25,.45,.15][i],u=run?clamp((t-.55-dl)/(5.3+dl*.6),0,1):0,on=u<.27||u>.55,ww=f?1.12:1.22,hh=f?.52:.73;
   if(!on){g.fillStyle='#8f9294';g.fillRect(x-ww/2-.05,y-hh/2-.08,ww+.1,hh+.16);g.fillStyle='#2a2c31';g.beginPath();g.arc(x,y-s*.1,.2,0,7);g.fill()}
   const a=clamp((u-.27)/.17,0,1),b=clamp((u-.38)/.17,0,1);
   if(u>=.27)wheel(g,x+(f?1.5:-1.5)*a,y+s*3.1*a,f,a*1.2);if(u<.55)wheel(g,x-(f?1.5:-1.5)*(1-b),y+s*3.1*(1-b),f,(1-b)*.5);
@@ -69,9 +70,9 @@ function service(g,o){const T=R.T,z=T.pit.z,run=o.svc!=null,p=o.pj||{change:true
   man(g,x,y+s*(ok?2.2:1.62)+(gun?bz:0),-s*Math.PI/2,col,hat,ok?0:.95);if(ok){g.strokeStyle='#16181c';g.lineWidth=.5;g.lineCap='round';g.beginPath();g.moveTo(x+.5,y+s*2.2);g.lineTo(x+1.1,y+s*1.3);g.stroke();g.fillStyle='#f2b48c';g.beginPath();g.arc(x+1.1,y+s*1.3,.24,0,7);g.fill()}
   else{g.fillStyle='#d8261c';g.fillRect(x-.15,y+s*.75-.25,.3,.5)}
   if(gun){g.strokeStyle='#ffd76a';g.lineWidth=.09;g.beginPath();for(let q=0;q<5;q++){const e=Math.random()*6.28,r=.4+Math.random()*.7;g.moveTo(x,y+s*.3);g.lineTo(x+Math.cos(e)*r,y+s*.3+Math.sin(e)*r)}g.stroke()}
-  man(g,x+(f?1.35:-1.35)+(f?.5:-.5)*a,y+s*(1.7+2.1*a),-s*Math.PI/2,col,hat,a<1?.95:0);man(g,x-(f?1.35:-1.35),y+s*(3.9-2.1*b),-s*Math.PI/2,col,hat,u<.6?.95:0)});
+  man(g,x+(f?1.35:-1.35)+(f?.5:-.5)*a,y+s*(1.7+2.1*a),-s*Math.PI/2,col,hat,a<1?.95:0);man(g,x-(f?1.35:-1.35),y+s*(3.4-1.6*b),-s*Math.PI/2,col,hat,u<.6?.95:0)});
  // 前後のジャッキ
- if(p.change||p.rep)for(const s of[1,-1]){const x=s*(up?4.5:5.3);g.strokeStyle='#c8202a';g.lineWidth=.3;g.beginPath();g.moveTo(s*3.5,0);g.lineTo(x+s*.6,0);g.stroke();man(g,x+s*.9,0,s>0?Math.PI:0,col,hat,.9)}
+ if(p.change||p.rep)for(const s of run?[1,-1]:[1]){const x=s*(up?4.1:4.6);g.strokeStyle='#c8202a';g.lineWidth=.3;g.beginPath();g.moveTo(s*3.5,0);g.lineTo(x+s*.6,0);g.stroke();man(g,x+s*.9,0,s>0?Math.PI:0,col,hat,.9)}
  // 給油（ホースはガレージから）
  if(p.fuel){const on=run&&t>pl.fuel[0]&&t<pl.fuel[1],x=-.7,y=z*(on?1.75:3.2);g.strokeStyle='#16181c';g.lineWidth=.42;g.beginPath();g.moveTo(x-1.6,z*5);g.quadraticCurveTo(x-2.2,z*3.4,x,y+z*.5);g.stroke();g.strokeStyle='#f07a1e';g.lineWidth=.2;g.stroke();man(g,x,y,-z*Math.PI/2,'#e9ecef','#d8261c',1);man(g,x+1.5,z*3.7,-z*Math.PI/2,'#e9ecef','#d8261c',0);g.fillStyle='#d8261c';g.fillRect(x+2.1,z*3.3-.25,1,.5)}
  // ウイング交換：古いものを前へ運び、新しいものを付ける
