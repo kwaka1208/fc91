@@ -73,7 +73,7 @@ const CIR=[
 const WID={phoenix:11,interlagos:11.9,imola:11,monaco:9,montreal:9.7,mexico:12.2,magnycours:12,silverstone:13.8,hockenheim:12.6,hungaroring:10,spa:9.8,monza:9.4,estoril:12.8,catalunya:11.2,suzuka:9.8,adelaide:11};
 /* 車は見やすいように実寸(全幅2.15m)より大きく、幅3.88mで描く。道幅も同じ倍率にして、車と道の比率を実際に合わせる */
 const CARK=1.8;
-const CALG={phoenix: 0.925, interlagos: 0.959, imola: 0.904, monaco: 0.756, montreal: 0.843, mexico: 0.847, magnycours: 1.003, silverstone: 0.937, hockenheim: 0.818, hungaroring: 0.953, spa: 0.999, monza: 1.035, estoril: 1.041, catalunya: 1.008, suzuka: 1.043, adelaide: 0.863};
+const CALG={phoenix: 0.925, interlagos: 0.955, imola: 0.909, monaco: 0.755, montreal: 0.842, mexico: 0.847, magnycours: 1.003, silverstone: 0.938, hockenheim: 0.816, hungaroring: 0.953, spa: 0.999, monza: 1.03, estoril: 1.041, catalunya: 1.003, suzuka: 1.036, adelaide: 0.863};
 const by=(A,id)=>A.find(a=>a.id===id)||A[0];
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,G0=9.81,RW=.33;
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -101,6 +101,8 @@ function track(id){
  for(let i=0;i<N;i++){T.X[i]=Q[i][0];T.Y[i]=Q[i][1]}
  for(let i=0;i<N;i++){const a=(i+N-1)%N,b=(i+1)%N;let u=T.X[b]-T.X[a],v=T.Y[b]-T.Y[a];const m=Math.hypot(u,v);T.tx[i]=u/m;T.ty[i]=v/m}
  for(let i=0;i<N;i++){const a=(i+N-1)%N,b=(i+1)%N;T.k[i]=Math.asin(clamp(T.tx[a]*T.ty[b]-T.ty[a]*T.tx[b],-1,1))/(2*T.ds)}
+ // 高さ T.z(m) と勾配 T.g（上りが正）
+ {let q=0;const v=HGT[id].split(' ').map(x=>(q+=+x)/10),M=v.length;T.z=new Float32Array(N);T.g=new Float32Array(N);for(let i=0;i<N;i++){const f=i/N*M,j=Math.floor(f),t=f-j,a=v[(j+M-1)%M],b=v[j%M],c=v[(j+1)%M],d=v[(j+2)%M];T.z[i]=b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))}for(let k=0;k<3;k++){const b=T.z.slice();for(let i=0;i<N;i++)T.z[i]=(b[(i+N-1)%N]+2*b[i]+b[(i+1)%N])/4}for(let i=0;i<N;i++)T.g[i]=(T.z[(i+2)%N]-T.z[(i+N-2)%N])/(4*T.ds)}
  // 左右の余白（壁の位置）。0:左 1:右
  const street=c.kind=='sea'||c.kind=='city',run=street?2.6:26;T.street=street;T.lim=[new Float32Array(N),new Float32Array(N)];T.clr=[new Float32Array(N),new Float32Array(N)];
  for(let i=0;i<N;i++)for(let sd=0;sd<2;sd++){const nx=-T.ty[i]*(sd?1:-1),ny=T.tx[i]*(sd?1:-1);let m=90;
@@ -117,6 +119,7 @@ function track(id){
  raceLine(T);corners(T);
  T.G=CALG[id]||1;return TC[id]=T;
 }
+const zAt=(T,s)=>{const f=((s%T.L+T.L)%T.L)/T.ds,i=Math.floor(f)%T.N;return lerp(T.z[i],T.z[(i+1)%T.N],f-Math.floor(f))};
 function raceLine(T){// K1999法による走行ライン
  const N=T.N,m=T.hw*.58,/* 端まで使わず、両側に抜く余地を残す */o=new Float32Array(N),px=new Float32Array(N),py=new Float32Array(N);
  const up=i=>{px[i]=T.X[i]-T.ty[i]*o[i];py[i]=T.Y[i]+T.tx[i]*o[i]};for(let i=0;i<N;i++)up(i);
@@ -164,9 +167,9 @@ function sim(c,T,full){
  const vl=c.su.rev/60*2*Math.PI*RW/(c.su.ra[mr-1]*c.su.fin);
  for(let i=0;i<N;i++){const k=Math.abs(T.lk[i]);if(k<.0008){V[i]=VMAX;continue}let v=60;for(let q=0;q<7;q++)v=Math.min(VMAX,(v+Math.sqrt(c.lat(v,T.lk[i])[0]/k))/2);V[i]=v}
  const el=(v,i)=>{const u=v*v*Math.abs(T.lk[i])/c.lat(v,T.lk[i])[0];return Math.sqrt(Math.max(.02,1-Math.min(1,u*u)))};
- for(let p=0;p<2;p++)for(let i=N-1;i>=0;i--){const j=(i+1)%N,v=V[j],a=c.brk(v)*el(v,j)+c.drag(v),w=Math.sqrt(v*v+2*a*T.ll[i]);if(w<V[i])V[i]=w}
+ for(let p=0;p<2;p++)for(let i=N-1;i>=0;i--){const j=(i+1)%N,v=V[j],a=c.brk(v)*el(v,j)+c.drag(v)+G0*T.g[i],w=Math.sqrt(v*v+2*a*T.ll[i]);if(w<V[i])V[i]=w}
  let ft=0,fu=0,t=0,g=-1,gv=0,sl=0;
- for(let p=0;p<2;p++){t=0;ft=0;fu=0;top=0;for(let i=0;i<N;i++){const j=(i+1)%N,v=V[i],dt=T.ll[i]/Math.max(v,3);const gg=c.GR[Math.min(VMAX,v|0)];if(gg>g){if(g>=0&&v>gv+.5)sl=c.sh;g=gg;gv=v}else if(gg<g&&v<gv-5){g=gg;gv=v}let F=c.force(v)/c.m,tr=c.trac(v)*el(v,i);let a=Math.min(F,tr);if(sl>0){a*=Math.max(0,1-sl/dt);sl-=dt}let w=Math.sqrt(Math.max(9,v*v+2*(a-c.drag(v))*T.ll[i]));if(v>=vl)w=Math.min(w,vl);if(w<V[j]){V[j]=w;ft+=dt;fu+=F>0?Math.min(1,a/F)*dt:0}else if(F>0){const n=(V[j]*V[j]-v*v)/(2*T.ll[i])+c.drag(v);if(n>0)fu+=Math.min(1,n/F)*dt}t+=T.ll[i]/((V[j]+v)/2);if(v>top)top=v}}
+ for(let p=0;p<2;p++){t=0;ft=0;fu=0;top=0;for(let i=0;i<N;i++){const j=(i+1)%N,v=V[i],dt=T.ll[i]/Math.max(v,3);const gg=c.GR[Math.min(VMAX,v|0)];if(gg>g){if(g>=0&&v>gv+.5)sl=c.sh;g=gg;gv=v}else if(gg<g&&v<gv-5){g=gg;gv=v}let F=c.force(v)/c.m,tr=c.trac(v)*el(v,i);let a=Math.min(F,tr);if(sl>0){a*=Math.max(0,1-sl/dt);sl-=dt}let w=Math.sqrt(Math.max(9,v*v+2*(a-c.drag(v)-G0*T.g[i])*T.ll[i]));if(v>=vl)w=Math.min(w,vl);if(w<V[j]){V[j]=w;ft+=dt;fu+=F>0?Math.min(1,a/F)*dt:0}else if(F>0){const n=(V[j]*V[j]-v*v)/(2*T.ll[i])+c.drag(v)+G0*T.g[i];if(n>0)fu+=Math.min(1,n/F)*dt}t+=T.ll[i]/((V[j]+v)/2);if(v>top)top=v}}
  const fuel=fu*c.e.hp*.7457*FC*c.e.th*(1+.025*c.su.mix);
  return{t,top,V,fuel,ft:ft/t}
 }

@@ -37,6 +37,7 @@
 | `src/cockpit.js` | ドライバー視点（立体表示） |
 | `src/ui.js` | 画面、保存、セッティングコード |
 | `src/tracks.js` | コースの形 |
+| `src/heights.js` | コースの高低差 |
 
 ### 画像
 
@@ -60,6 +61,7 @@ google-chrome --headless --hide-scrollbars --window-size=1200,630 --screenshot=o
 
 - 開催順、周回数、PPタイム、ドライバーの移籍や交代の時期は1991年の記録に基づきます。
 - 各コースの路面グリップは、チーム「マクラーメン」の予想ラップが当時のPPタイムとほぼ一致するよう校正しています。
+- コースの高低差は標高データから作り、坂は加速・ブレーキ・予想ラップに影響します。モンツァ、モントリオール、モンテカルロの高低差は公表値に合わせ、森や建物で誤差が出やすいホッケンハイムは約5mと推定しました。トンネル付近と立体交差の高さも推定です。フェニックスとアデレードは、地図上の位置合わせがおおよそです。
 - エンジンのピーク回転数は1991年の計測値を参考にしました。馬力・重量・車体の性能差・ドライバーの速さは、推定を含むゲーム用の値です。
 
 ## 権利表記
@@ -67,4 +69,5 @@ google-chrome --headless --hide-scrollbars --window-size=1200,630 --screenshot=o
 - 登場するドライバー、チーム、メーカーの名前はすべて架空のものです。
 - 非公式のファン作品です。実在のドライバー、チーム、メーカー、レースの主催団体、ゲーム会社とは関係ありません。
 - コース形状：[f1-circuits-svg](https://github.com/julesr0y/f1-circuits-svg)（julesr0y、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）を加工
+- 標高：Copernicus DEM GLO-30（フェニックスのみ USGS 3DEP）を加工。© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
 - 書体：[DotGothic16](https://github.com/google/fonts/tree/main/ofl/dotgothic16)（SIL Open Font License 1.1、`src/OFL.txt`）

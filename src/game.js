@@ -62,7 +62,7 @@ function stepMe(dt){
  let k=clamp(kA+m.st*kM,-kM*1.05,kM*1.05);m.lk0=k*1e3;
  const lat=v*v*Math.abs(k),us=cap>0?lat/cap:0,left=Math.sqrt(Math.max(.03,1-Math.min(1,us)**2));
  // ブレーキ補助
- let th=u.a,br=u.b;if(G.br){let need=0;for(let q=1;q<46;q++){const j=(i+q)%T.N,vp=R.prof[j]*.985;if(vp<v){const a=(v*v-vp*vp)/(2*q*T.ds);if(a>need)need=a}}const lim=c.brk(v)*.80;if(need>lim*.9&&v>12){br=Math.max(br,clamp(need/lim,0,1));th=0}else if(v>R.prof[i]*1.01&&v>12)th=0}
+ let th=u.a,br=u.b;if(G.br){let need=0;for(let q=1;q<46;q++){const j=(i+q)%T.N,vp=R.prof[j]*.985;if(vp<v){const a=(v*v-vp*vp)/(2*q*T.ds);if(a>need)need=a}}const lim=c.brk(v)*.80+G0*T.g[i];if(need>lim*.9&&v>12){br=Math.max(br,clamp(need/lim,0,1));th=0}else if(v>R.prof[i]*1.01&&v>12)th=0}
  if(!go){th=u.a;br=1}else if(!G.tc){m.tha=clamp((m.tha||0)+clamp(th-(m.tha||0),-9*dt,(us>.55?1.6:4)*dt),0,1);th=m.tha}
  // 変速
  const n=su.ra.length,rat=g=>su.ra[g]*su.fin,rp=g=>v/RW/6.2832*60*rat(g);
@@ -76,7 +76,7 @@ function stepMe(dt){
  const eb=(!th&&go)?su.eb*.22*Math.min(1,rpm/12000):0;
  let dg=c.drag(v);if(R.tow)dg*=1-.24*R.tow;const soft=sf==2?.8+1.6*clamp(v/12,0,1)+v*.02:sf==3?1+12*clamp((v-4)/8,0,1)+v*.06:sf==1?.25:0;
  let scrub=us>.97?(us-.97)*14:0;
- const co0=Math.cos(m.dr);let a=ax*co0-bk-eb-dg-(v>.3?soft:0)-scrub;m.v=Math.max(0,v+a*dt);if(!go)m.v=0;
+ const co0=Math.cos(m.dr);let a=ax*co0-bk-eb-dg-(v>.3?soft:0)-scrub;/* 坂。砂や芝の低速では動けなくならないよう弱める。止まっているときは転がらない */if(go&&(v>.5||th))a-=G0*T.g[i]*(sf>1&&v<9?.25:1);m.v=Math.max(0,v+a*dt);if(!go)m.v=0;
  // 後退
  if(u.b&&m.v<.6&&go){m.rev=1}else if(u.a)m.rev=0;if(m.rev)m.v=0;
  // スライド・スピン
@@ -97,7 +97,7 @@ function stepMe(dt){
  const ov=Math.max(0,(rpm-c.e.pk-380)/330);co.eng-=km/900*(1+ov*ov+(th?0:-.4)+Math.max(0,su.tune)*.08+Math.max(0,co.temp-114)*.7)/c.e.rel*DM;
  co.brk-=km*(bk>5?(su.disc=='c'?.0042:.0022)*(su.bf/24)**2*(1+be0(su)):0)*DM;co.sus-=km*(.0005+(sf==1?.012*(su.su/11):0)+(sf>1?.03:0)+(v>55?c.bot*.0012:0)+Math.max(0,su.su-14)*.0002)/c.h.rel*DM;
  if(sf==3&&m.v>10)puff(m,'#cdb78a');if(sf==2&&m.v>15&&R.g()<.5)puff(m,'#7da05a');
- if(lock||sp>.25||Math.abs(m.dr)>.16||m.spin){R.skid.push([ox,oy,m.x,m.y,m.h-m.dr]);if(R.skid.length>500)R.skid.shift();if(R.g()<.5)puff(m,'#e4e4e4')}
+ if(lock||sp>.25||Math.abs(m.dr)>.16||m.spin){R.skid.push([ox,oy,m.x,m.y,m.h-m.dr,m.s]);if(R.skid.length>500)R.skid.shift();if(R.g()<.5)puff(m,'#e4e4e4')}
  R.sq=Math.max(lock?1:0,sp>.25?.7:0,us>.96&&v>12&&sf==0?.35:0,m.spin?1:0);m.us=us;m.th=th;m.br=br;m.bk=bk;m.sf=sf;m.lkw=lock;m.spw=sp;
  for(const q of['wing','sus','eng','gbx','brk'])co[q]=Math.max(0,co[q]);
  if(co.eng<=0)retire(m,'エンジンブロー');else if(co.sus<=0)retire(m,'サスペンション破損');else if(co.gbx<=0)retire(m,'ギアボックス故障');else if(co.fuel<=0&&m.v<1.5&&go)retire(m,'ガス欠');
@@ -106,7 +106,7 @@ function stepMe(dt){
  if(Math.max(...co.ty)>.75&&!m.wty){m.wty=1;say('タイヤが限界です')}if(co.fuel<8&&!m.wfu){m.wfu=1;say('燃料が残りわずか')}
 }
 const be0=su=>Math.abs(su.bb-58)*.05;
-function puff(m,c){if(R.smoke.length<70)R.smoke.push({x:m.x-Math.cos(m.h)*3+(R.g()-.5)*3,y:m.y-Math.sin(m.h)*3+(R.g()-.5)*3,r:.7+R.g(),a:.7,c})}
+function puff(m,c){if(R.smoke.length<70)R.smoke.push({x:m.x-Math.cos(m.h)*3+(R.g()-.5)*3,y:m.y-Math.sin(m.h)*3+(R.g()-.5)*3,r:.7+R.g(),a:.7,c,z:zAt(R.T,m.s)})}
 function retire(c,why){if(c.out)return;c.out=why;c.outAt=c.dist;if(c.me){say('リタイア：'+why);R.end=R.t+3;for(let q=0;q<14;q++)puff(c,why=='エンジンブロー'?'#555':'#ddd')}else if(!R.o.demo)say(c.name+' リタイア（'+why+'）')}
 /* 給油はL、修理は選んだ分だけ時間がかかる */
 const pitTime=p=>pitPlan(p).T;
@@ -124,7 +124,7 @@ function stepAI(c,dt,ord,oi){
  else for(let z=oi-1,n=0;z>=0&&n<5;z--,n++){const o=ord[z];if(o.pit||o.gone||(o.out&&Math.abs(o.d)>T.hw))continue;let g=o.dist-c.dist;const lp=Math.round(g/T.L);g-=lp*T.L;if(g<=0||g>10+c.v*.5)continue;const od=o.d-c.d;if(Math.abs(od)<4.2){const m=T.hw-1.9;const L=o.d-4.4,Rr=o.d+4.4;to=L<-m?Rr:Rr>m?L:Math.abs(L-T.o[(i+8)%N])<Math.abs(Rr-T.o[(i+8)%N])?L:Rr;to=clamp(to,-m,m);if(g<8.5&&Math.abs(od)<3.2)tv=Math.min(tv,o.v*.985);else if(g<16&&Math.abs(od)<3)tv=Math.min(tv,o.v+4)}else if(g<12)to=clamp(c.d,-T.hw+2,T.hw-2);break}
  // 横に並んだプレイヤーには1台ぶんの幅を残す
  const me=R.me;if(me&&!c.pit&&!me.pit){let g=me.dist-c.dist;g-=Math.round(g/T.L)*T.L;const od=c.d-me.d;if(g>-13&&g<9&&Math.abs(od)>2.6){const e=T.hw-1.9;to=od>0?Math.max(to,Math.min(e,me.d+4.6)):Math.min(to,Math.max(-e,me.d-4.6))}}
- if(c.v<tv){let a=Math.min(q.c.force(c.v)/q.c.m,q.c.trac(c.v))*(R.go<9?.93:1)-q.c.drag(c.v);c.v=Math.min(tv,c.v+a*dt)}else c.v=Math.max(tv,c.v-q.c.brk(c.v)*1.1*dt);
+ if(c.v<tv){let a=Math.min(q.c.force(c.v)/q.c.m,q.c.trac(c.v))*(R.go<9?.93:1)-q.c.drag(c.v)-G0*T.g[i];c.v=Math.min(tv,c.v+a*dt)}else c.v=Math.max(tv,c.v-(q.c.brk(c.v)*1.1+G0*T.g[i])*dt);
  const od=c.d,mx=(c.pit?18:clamp(c.v*.10,.6,6.5))*dt;c.d+=clamp((to-c.d)*(c.pit?1:Math.min(1,dt*3.2)),-mx,mx);
  c.dist+=c.v*dt*clamp(T.ds/T.ll[i],.8,1.25);c.s=(c.dist%T.L+T.L)%T.L;const p=place(T,c.s,c.d);c.x=p[0];c.y=p[1];c.h=p[2]+clamp(Math.atan2(c.d-od,Math.max(.05,c.v*dt)),-(c.pit?.8:.4),c.pit?.8:.4);
  if(c.die&&c.dist>c.die&&!c.fin&&!c.pit){c.outS=R.g()<.5?0:1;retire(c,c.why)}
@@ -263,7 +263,7 @@ const VIEW={near:[78,.34],mid:[100,.85],far:[112,1.3]};
 let STK=[];
 /* 高速時に画面の両端を流れる風の線 */
 function streaks(g,f,hs,dt){const n=26;while(STK.length<n)STK.push({x:Math.random(),y:Math.random()*1.4-.2,l:.5+Math.random()});const w=cv.width,hh=cv.height,sp=f.v*R.cam.z*DPR*1.5;g.lineCap='round';g.strokeStyle='#fff';g.lineWidth=1.6*DPR;const tow=1+(R.tow||0);for(const s of STK){s.y+=sp*dt/hh;if(s.y>1.2){s.y=-.2-Math.random()*.3;s.x=Math.random()}const e=(s.x*2-1),x=w/2+Math.sign(e)*w*(.20+.30*Math.abs(e)),L=sp*.06*s.l;g.globalAlpha=Math.min(.6,hs*.6*(.35+Math.abs(e))*tow);g.beginPath();g.moveTo(x,s.y*hh);g.lineTo(x+Math.sign(e)*L*.10,s.y*hh+L);g.stroke()}g.globalAlpha=1;g.lineCap='butt'}
-function sparks(c,n){for(let q=0;q<n&&R.spk.length<90;q++){const a=c.h+Math.PI+(Math.random()-.5)*.5,v=c.v*.45+Math.random()*12;R.spk.push({x:c.x-Math.cos(c.h)*3.2,y:c.y-Math.sin(c.h)*3.2,u:Math.cos(a)*v*.4+Math.cos(c.h)*c.v*.55,w:Math.sin(a)*v*.4+Math.sin(c.h)*c.v*.55,t:.22+Math.random()*.3})}}
+function sparks(c,n){for(let q=0;q<n&&R.spk.length<90;q++){const a=c.h+Math.PI+(Math.random()-.5)*.5,v=c.v*.45+Math.random()*12;R.spk.push({x:c.x-Math.cos(c.h)*3.2,y:c.y-Math.sin(c.h)*3.2,u:Math.cos(a)*v*.4+Math.cos(c.h)*c.v*.55,w:Math.sin(a)*v*.4+Math.sin(c.h)*c.v*.55,t:.22+Math.random()*.3,z:zAt(R.T,c.s)})}}
 function road(g,p){const T=R.T;g.strokeStyle='#f4f4f0';g.lineWidth=T.hw*2+.5;g.stroke(p);g.strokeStyle=R.wet>.4?'#565b66':'#6c6f76';g.lineWidth=T.hw*2-.5;g.stroke(p)}
 function car(g,o){if(!o.spr)o.spr=sprite(o);g.save();g.translate(o.x,o.y);const a=o.h-(o.dr||0);g.rotate(a);g.scale(CS,CS);g.save();g.rotate(-a);g.translate(.35,.45);g.rotate(a);g.fillStyle='rgba(10,12,16,.3)';g.fillRect(-2.1,-.85,4.1,1.7);g.restore();wheels(g,o);g.drawImage(o.spr,-2.5,-1.4,5,2.8);g.restore()}
 function guide(g,skip){const T=R.T;g.lineCap='round';guideEach((i,j,cl,al)=>{g.strokeStyle=cl;g.globalAlpha=al;g.lineWidth=.75;g.beginPath();g.moveTo(T.lx[i],T.ly[i]);g.lineTo(T.lx[j],T.ly[j]);g.stroke()},skip);g.globalAlpha=1;g.lineCap='butt'}
