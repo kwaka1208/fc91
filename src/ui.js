@@ -30,7 +30,7 @@ function csvg(id){const T=track(id);let a=1e9,b=1e9,c=-1e9,d=-1e9,s='';for(let i
 /* ホーム（背景はライバル車の走行） */
 function demo(){const ids=['suzuka','monza','monaco','silverstone','spa','interlagos'];const id=ids[Math.floor(Math.random()*ids.length)];const T=track(id);const L=qualTimes(T,lineup(by(CIR,id).rd),1,0,7).slice(0,12);startRace({mode:'race',demo:1,id,laps:999,wet:'dry',diff:.97,grid:L,wm:.01,seed:Date.now()&65535});R.go=0;R.cars.forEach((c,i)=>{c.dist=1500-i*26;c.s=c.dist%T.L;c.v=50;c.d=T.o[Math.floor(c.s/T.ds)];c.str=0;c.lap=0});R.focus=R.cars[3];R.msg=[]}
 function home(){if(!R||!R.o.demo)demo();const s=D.sea;
- scr('home',h('div',{cls:'box'},h('div',{cls:'kerb'}),h('div',{cls:'in'},h('h1',{},"ガレージGP '91"),h('p',{css:'margin-top:8px'},'エンジンもギア比もタイヤも、組み合わせは自由。1991年の全16戦を走るレースゲーム。'),
+ scr('home',h('p',{cls:'dcn'},h('small',{},R.T.c.gp),R.T.c.n),h('div',{cls:'box'},h('div',{cls:'kerb'}),h('div',{cls:'in'},h('h1',{},"ガレージGP '91"),h('p',{css:'margin-top:8px'},'エンジンもギア比もタイヤも、組み合わせは自由。1991年の全16戦を走るレースゲーム。'),
  h('div',{cls:'menu'},
   h('button',{cls:'go w2',type:'button',on:{click:()=>show(pre,'race')}},'レースに出る',h('small',{},'コースを選んで1戦だけ走る')),
   h('button',{type:'button',on:{click:()=>show(season)}},'ワールドシリーズ',h('small',{},s?`第${s.rd+1}戦から続き`:'4戦／16戦で争う')),
