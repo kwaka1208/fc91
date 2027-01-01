@@ -38,10 +38,10 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)
 let padI=-1;function padGet(){const L=navigator.getGamepads?[...navigator.getGamepads()].filter(g=>g&&g.connected!==false):[];if(!L.length)return null;const hot=L.find(g=>g.buttons.some(b=>b.pressed)||Math.abs(g.axes[0]||0)>.5);if(hot)padI=hot.index;return L.find(g=>g.index==padI)||L[0]}
 const PADS={p:{},t:{}};
 function padNav(now){const g=padGet();if(!g)return;const B=i=>!!g.buttons[i]?.pressed,x=g.axes[0]||0,y=g.axes[1]||0,hit=(k,v)=>{const o=PADS.p[k];PADS.p[k]=v;return v&&!o},race=!$('hud').hidden&&!$('ov');
- const st=hit('st',B(9)),vw=hit('vw',B(8)),ok=hit('ok',B(0)),bk=hit('bk',B(1)),l=hit('l',B(4)),r=hit('r',B(5));
+ const st=hit('st',B(9)),vw=hit('vw',B(8)),ok=hit('ok',B(0)),bk=hit('bk',B(1)),r3=hit('r3',B(11)),l=hit('l',B(4)),r=hit('r',B(5));
  const dir={up:B(12)||y<-.6,down:B(13)||y>.6,left:B(14)||x<-.6,right:B(15)||x>.6},go=[];for(const k in dir){const v=dir[k];if(v&&!PADS.p[k]){PADS.t[k]=now+360;PADS['n'+k]=0;go.push(k)}else if(v&&now>PADS.t[k]){PADS.t[k]=now+85;PADS['n'+k]++;go.push(k)}PADS.p[k]=v}
  if(ok||bk||st)AC&&AC.state=='suspended'&&AC.resume();
- if(race){for(const k in dir)PADS.t[k]=1e15;if(st||bk)pause();if(R.o.watch){if(l||go.includes('up')||go.includes('left'))followBy(-1);if(r||go.includes('down')||go.includes('right'))followBy(1)}if(vw){OPT.cam=OPT.cam=='up'?'north':'up';saveSoon()}return}
+ if(race){for(const k in dir)PADS.t[k]=1e15;if(st||bk)pause();if(r3)flipView();if(R.o.watch){if(l||go.includes('up')||go.includes('left'))followBy(-1);if(r||go.includes('down')||go.includes('right'))followBy(1)}if(vw){OPT.cam=OPT.cam=='up'?'north':'up';saveSoon()}return}
  if(!navBox())return;
  if(st){navUse(true);if($('ov')&&!$('hud').hidden){if(R.o.watch||R.me.pit!=2)return resume()}const e=navBox().querySelector('button.go');if(e&&!$('ov'))e.click();return}
  if(go.length||ok||bk||l||r){navUse(true);if(NAV.fresh&&!bk)return;for(const k of go)k=='left'||k=='right'?navSide(k=='right'?1:-1,PADS['n'+k]):navVert(k=='down'?1:-1);if(ok)navOk();if(bk)navBack();if(l)navTab(-1);if(r)navTab(1)}
