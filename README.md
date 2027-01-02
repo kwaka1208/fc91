@@ -70,4 +70,5 @@ google-chrome --headless --hide-scrollbars --window-size=1200,630 --screenshot=o
 - 非公式のファン作品です。実在のドライバー、チーム、メーカー、レースの主催団体、ゲーム会社とは関係ありません。
 - コース形状：[f1-circuits-svg](https://github.com/julesr0y/f1-circuits-svg)（julesr0y、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）を加工
 - 標高：Copernicus DEM GLO-30（フェニックスのみ USGS 3DEP）を加工。© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+- モンテカルロの建物・海岸・木（`src/places.js`）：© [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors、Microsoft。[Overture Maps Foundation](https://overturemaps.org/) の配布データを加工。このファイルのデータ部分は [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) で提供します。高さが不明の建物は推定です
 - 書体：[DotGothic16](https://github.com/google/fonts/tree/main/ofl/dotgothic16)（SIL Open Font License 1.1、`src/OFL.txt`）

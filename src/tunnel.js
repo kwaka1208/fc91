@@ -9,7 +9,7 @@ function mkTunnel(T,S){
  for(let i=a+2;i<b-1;i+=3){const p=at(i,-o),q=at(i,o);U.slab.moveTo(...p);U.slab.lineTo(...q)}
  for(let i=a+5,k=0;i<b-4;i+=5,k++)for(const d of[-9,0,9]){const p=at(i,d+(k%2?4.5:0)-2.2);for(let e=0;e<6;e++){const x=p[0]+Math.cos(e*Math.PI/3)*3.1,y=p[1]+Math.sin(e*Math.PI/3)*3.1;U.tile[e?'lineTo':'moveTo'](x,y)}U.tile.closePath()}
  for(let i=a+1;i<b;i+=3)for(const sd of[-1,1]){const l=(sd<0?T.lim[0]:T.lim[1])[i]-.3;U.lamp.push([...at(i,sd*l),Math.atan2(T.ty[i],T.tx[i])])}
- const pts=[];for(let i=a;i<=b;i+=2)pts.push(at(i,0));S.ob=S.ob.filter(q=>!pts.some(p=>(p[0]-q.x)**2+(p[1]-q.y)**2<(o+Math.hypot(q.w||0,q.h||0)/2+1)**2)||q.t=='brd'&&!pts.some(p=>(p[0]-q.x)**2+(p[1]-q.y)**2<144));
+ const pts=[];for(let i=a;i<=b;i+=2)pts.push(at(i,0));S.ob=S.ob.filter(q=>q.t=='poly'||q.t=='twr'||!pts.some(p=>(p[0]-q.x)**2+(p[1]-q.y)**2<(o+Math.hypot(q.w||0,q.h||0)/2+1)**2)||q.t=='brd'&&!pts.some(p=>(p[0]-q.x)**2+(p[1]-q.y)**2<144));
  S.tun=U;
  GLOW=GLOW||(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,186,84,.62)');r.addColorStop(.4,'rgba(255,150,50,.24)');r.addColorStop(1,'rgba(255,140,40,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return c})();
 }
